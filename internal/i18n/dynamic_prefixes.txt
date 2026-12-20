@@ -1,0 +1,4 @@
+# Keys built at run time. A catalog key counts as used when its text appears in the sources
+# as a quoted literal, or when it starts with one of these prefixes.
+date.month.
+glossary.term.
