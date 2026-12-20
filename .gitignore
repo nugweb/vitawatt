@@ -1,0 +1,23 @@
+# Planning files stay local and never enter the repository.
+/tmp/
+/docs/prd/
+/docs/task/
+
+# Runtime data and secrets
+/data/
+.env
+.env.*
+!.env.example
+
+# Build output
+/vitawatt
+/dist/
+coverage*
+*.test
+*.out
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

@@ -1,0 +1,109 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/OWNER/vitawatt/internal/config"
+	"github.com/OWNER/vitawatt/internal/server"
+	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/OWNER/vitawatt/internal/version"
+)
+
+func init() {
+	register("serve", command{summary: "Run the web server and data collector", run: runServe})
+	register("version", command{summary: "Print the version", run: runVersion})
+	register("healthcheck", command{summary: "Exit 0 if the local server answers /healthz (used by Docker)", run: runHealthcheck})
+}
+
+func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
+	cfg, err := config.FromEnv()
+	if err != nil {
+		return fmt.Errorf("invalid configuration:\n%w", err)
+	}
+	log := newLogger(cfg, stderr)
+	log.Info("starting", "version", version.Get().String(), "config", cfg)
+
+	dbFile := "vitawatt.db"
+	if cfg.Demo {
+		dbFile = "vitawatt-sim.db"
+	}
+	db, err := store.Open(filepath.Join(cfg.DataDir, dbFile))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	applied, err := db.Migrate(ctx, filepath.Join(cfg.DataDir, "backups"))
+	if err != nil {
+		return err
+	}
+	if len(applied) > 0 {
+		log.Info("database migrated", "applied", applied)
+	}
+
+	return server.Run(ctx, cfg.Listen, router(), log, 15*time.Second)
+}
+
+func router() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(struct {
+			Status string `json:"status"`
+			version.Info
+		}{Status: "ok", Info: version.Get()})
+	})
+	return mux
+}
+
+func newLogger(cfg *config.Config, w io.Writer) *slog.Logger {
+	opts := &slog.HandlerOptions{Level: cfg.LogLevel}
+	if cfg.LogFormat == "json" {
+		return slog.New(slog.NewJSONHandler(w, opts))
+	}
+	return slog.New(slog.NewTextHandler(w, opts))
+}
+
+func runVersion(_ context.Context, _ []string, stdout, _ io.Writer) error {
+	_, err := fmt.Fprintln(stdout, version.Get().String())
+	return err
+}
+
+func runHealthcheck(ctx context.Context, _ []string, _, _ io.Writer) error {
+	cfg, err := config.FromEnv()
+	if err != nil {
+		return err
+	}
+	host, port, err := net.SplitHostPort(cfg.Listen)
+	if err != nil {
+		return err
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/healthz", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<10))
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("unhealthy: %s", strings.TrimSpace(resp.Status))
+	}
+	return nil
+}
