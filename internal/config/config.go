@@ -34,6 +34,7 @@ var Vars = []Var{
 	{Name: "VITAWATT_TZ", Default: "", Description: "IANA time zone for the instance, for example Asia/Jakarta. Empty uses the system zone."},
 	{Name: "VITAWATT_TRUSTED_PROXIES", Default: "", Description: "Comma-separated IPs or CIDRs of reverse proxies whose X-Forwarded-* headers are trusted."},
 	{Name: "VITAWATT_DEMO", Default: "false", Description: "Run with simulated devices and a separate demo database."},
+	{Name: "VITAWATT_DEV", Default: "false", Description: "Development mode: enables the /_styleguide page. Leave off in production."},
 	{Name: "VITAWATT_TELEGRAM_TOKEN", Default: "", Secret: true, Description: "Telegram bot token. Telegram support is off when empty."},
 }
 
@@ -46,6 +47,7 @@ type Config struct {
 	Location       *time.Location
 	TrustedProxies []netip.Prefix
 	Demo           bool
+	Dev            bool
 	TelegramToken  string
 }
 
@@ -107,6 +109,12 @@ func Load(lookup Lookup, readFile FileReader) (*Config, error) {
 	c.Demo, err = strconv.ParseBool(demo)
 	if err != nil {
 		errs = append(errs, fmt.Errorf("VITAWATT_DEMO: %q is not a boolean (use true or false)", demo))
+	}
+
+	dev := r.get("VITAWATT_DEV")
+	c.Dev, err = strconv.ParseBool(dev)
+	if err != nil {
+		errs = append(errs, fmt.Errorf("VITAWATT_DEV: %q is not a boolean (use true or false)", dev))
 	}
 
 	errs = append(errs, r.errs...)

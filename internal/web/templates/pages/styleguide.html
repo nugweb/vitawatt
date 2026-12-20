@@ -1,0 +1,105 @@
+{{ define "content" -}}
+<div class="page-head">
+  <h1>Style guide</h1>
+  <p class="page-head__lead">Every component and state, in both themes and both languages. Development mode only.</p>
+</div>
+
+<section class="section" aria-labelledby="sg-colors">
+  <h2 id="sg-colors">Color</h2>
+  <div class="sg-swatches">
+    {{- range .Data.Tokens }}
+    <div class="sg-swatch"><span class="sg-swatch__chip sg-chip--{{ . }}"></span><code>--{{ . }}</code></div>
+    {{- end }}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-stats">
+  <h2 id="sg-stats">Stat cards</h2>
+  <div class="grid-cards">
+    {{ template "stat" (dict "Kind" "solar" "Icon" "sun" "Title" "Solar panels" "Value" "1.240" "Unit" "W" "Caption" "Charging the battery and powering the house." "L" .L "Term" "watt" "ID" "sg-solar") }}
+    {{ template "stat" (dict "Kind" "battery" "Icon" "battery-charging" "Title" "Battery" "Value" "61" "Unit" "%" "Caption" "About 6 hours left at the current load." "L" .L "Term" "soc" "ID" "sg-battery") }}
+    {{ template "stat" (dict "Kind" "load" "Icon" "house" "Title" "Home" "Value" "340" "Unit" "W" "Caption" "Roughly what a fridge and a few lights draw." "L" .L "Term" "watt" "ID" "sg-load") }}
+    {{ template "stat" (dict "Kind" "grid" "Icon" "plug" "Title" "Grid" "Value" "4,8" "Unit" "kWh" "Caption" "Energy drawn from the grid today." "L" .L "Term" "energy" "ID" "sg-grid") }}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-pills">
+  <h2 id="sg-pills">Status pills</h2>
+  <div class="cluster">
+    {{ template "pill" (dict "Level" "ok" "Icon" "circle-check" "Text" "All normal") }}
+    {{ template "pill" (dict "Level" "info" "Icon" "info" "Text" "Charging") }}
+    {{ template "pill" (dict "Level" "warn" "Icon" "triangle-alert" "Text" "Battery low") }}
+    {{ template "pill" (dict "Level" "danger" "Icon" "octagon-alert" "Text" "Inverter fault") }}
+    {{ template "pill" (dict "Level" "" "Icon" "clock" "Text" "No data yet") }}
+    {{ template "pill" (dict "Level" "solar" "Icon" "sun" "Text" "Solar") }}
+    {{ template "pill" (dict "Level" "battery" "Icon" "battery-full" "Text" "Battery") }}
+    {{ template "pill" (dict "Level" "grid" "Icon" "plug" "Text" "Grid") }}
+    {{ template "pill" (dict "Level" "load" "Icon" "house" "Text" "Home") }}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-buttons">
+  <h2 id="sg-buttons">Buttons</h2>
+  <div class="cluster">
+    <button type="button" class="btn btn--primary">{{ icon "check" }}Save</button>
+    <button type="button" class="btn">Secondary</button>
+    <button type="button" class="btn btn--danger">{{ icon "trash-2" }}Delete</button>
+    <button type="button" class="btn" disabled>Disabled</button>
+    <button type="button" class="btn btn--icon" aria-label="Refresh">{{ icon "refresh-cw" }}</button>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-forms">
+  <h2 id="sg-forms">Form fields</h2>
+  <div class="stack">
+    {{ template "field" (dict "ID" "sg-name" "Label" "Device name" "Hint" "Shown on the dashboard." "Value" "Battery pack" "Error" "" "Type" "text") }}
+    {{ template "field" (dict "ID" "sg-pass" "Label" "Password" "Hint" "At least 12 characters." "Error" "This password is too short." "Value" "" "Type" "password") }}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-table">
+  <h2 id="sg-table">Table</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr-only">Energy per day</caption>
+      <thead><tr><th scope="col">Day</th><th scope="col" class="num">Solar</th><th scope="col" class="num">Home</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mon</th><td class="num">{{ .L.Energy 4120 }}</td><td class="num">{{ .L.Energy 3380 }}</td></tr>
+        <tr><th scope="row">Tue</th><td class="num">{{ .L.Energy 980 }}</td><td class="num">{{ .L.Energy 3010 }}</td></tr>
+        <tr><th scope="row">Wed</th><td class="num">{{ .L.Energy 12345 }}</td><td class="num">{{ .L.Energy 9990 }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-banners">
+  <h2 id="sg-banners">Banners</h2>
+  <div class="stack">
+    {{- range .Data.Banners }}{{ template "banner" . }}{{ end }}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-states">
+  <h2 id="sg-states">Loading, empty and error</h2>
+  <div class="grid-cards">
+    <div class="card">{{ template "skeleton" (dict "L" .L) }}</div>
+    {{ template "state" (dict "Kind" "empty" "Icon" "history" "Title" "Nothing here yet" "Body" "History appears after the first hour of data.") }}
+    {{ template "state" (dict "Kind" "error" "Icon" "octagon-alert" "Title" "Could not read the battery" "Body" "Check that Bluetooth is on and the battery is in range.") }}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sg-dialog">
+  <h2 id="sg-dialog">Dialog</h2>
+  <div class="cluster">
+    <button type="button" class="btn" data-dialog-open="sg-confirm">Open dialog</button>
+  </div>
+  <dialog class="dialog" id="sg-confirm" aria-labelledby="sg-confirm-title">
+    <h3 id="sg-confirm-title">Change working mode?</h3>
+    <p>The house will use the battery first. The grid is only used when the battery runs low.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn" data-dialog-close>{{ .L.T "ui.cancel" }}</button>
+      <button type="button" class="btn btn--primary" data-dialog-close>{{ .L.T "ui.confirm" }}</button>
+    </div>
+  </dialog>
+</section>
+{{- end }}

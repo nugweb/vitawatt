@@ -1,0 +1,177 @@
+/*
+ * Design tokens. Every color, size and duration used elsewhere comes from here.
+ * Colors are the only place literal values are allowed; components use var().
+ *
+ * Energy colors carry meaning: solar = amber, battery = green, grid = blue-gray,
+ * home load = neutral. "-ink" is for text and icons on surfaces (4.5:1),
+ * "-fill" is for charts and graphics (3:1), "-tint" is a quiet background.
+ *
+ * The dark palette appears twice: once for the system preference, once for an
+ * explicit choice. A test keeps both copies identical.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Type */
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-hero: 2.5rem;
+  --leading-tight: 1.2;
+  --leading-body: 1.5;
+
+  /* Space: 4 px grid */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --hit: 2.75rem; /* 44 px touch target */
+  --content-max: 72rem;
+  --sidebar-w: 14rem;
+  --bottom-nav-h: 3.75rem;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Light palette */
+  --bg: #f4f2ed;
+  --surface: #ffffff;
+  --surface-2: #ebe8e1;
+  --text: #1d1b16;
+  --muted: #5a5649;
+  --border: #d9d4c8;
+  --border-strong: #8c8778;
+  --accent: #1f5f46;
+  --on-accent: #ffffff;
+  --link: #1f5f46;
+  --focus: #1a5aa8;
+  --shadow-1: 0 1px 2px rgb(29 27 22 / 0.08);
+  --overlay: rgb(29 27 22 / 0.5);
+
+  --solar-ink: #8f4a00;
+  --solar-fill: #bd7000;
+  --solar-tint: #fbeccd;
+  --battery-ink: #1f6b43;
+  --battery-fill: #3f9b63;
+  --battery-tint: #dff0e5;
+  --grid-ink: #3f5870;
+  --grid-fill: #6d8aa5;
+  --grid-tint: #e2eaf1;
+  --load-ink: #4a463a;
+  --load-fill: #8a8575;
+  --load-tint: #ece9e1;
+
+  --ok-ink: #1f6b43;
+  --ok-tint: #dff0e5;
+  --info-ink: #35597b;
+  --info-tint: #e1eaf3;
+  --warn-ink: #9a3f00;
+  --warn-tint: #fbe6d6;
+  --danger-ink: #a8201a;
+  --danger-tint: #fbe1de;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #14130f;
+    --surface: #1d1c16;
+    --surface-2: #27251e;
+    --text: #ece9df;
+    --muted: #b0ab9b;
+    --border: #38352b;
+    --border-strong: #7d7868;
+    --accent: #6cc08f;
+    --on-accent: #0e1f16;
+    --link: #7fd0a1;
+    --focus: #6fb0f5;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --overlay: rgb(0 0 0 / 0.6);
+
+    --solar-ink: #f2b04a;
+    --solar-fill: #e8a02a;
+    --solar-tint: #3a2a0e;
+    --battery-ink: #78c99a;
+    --battery-fill: #4fae75;
+    --battery-tint: #16301f;
+    --grid-ink: #9dbbd6;
+    --grid-fill: #7d9bb8;
+    --grid-tint: #1c2a38;
+    --load-ink: #c9c4b4;
+    --load-fill: #9a9584;
+    --load-tint: #2a2820;
+
+    --ok-ink: #78c99a;
+    --ok-tint: #16301f;
+    --info-ink: #9fc0e0;
+    --info-tint: #1b2b3b;
+    --warn-ink: #f09a62;
+    --warn-tint: #3a2111;
+    --danger-ink: #f08a82;
+    --danger-tint: #3b1815;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #14130f;
+  --surface: #1d1c16;
+  --surface-2: #27251e;
+  --text: #ece9df;
+  --muted: #b0ab9b;
+  --border: #38352b;
+  --border-strong: #7d7868;
+  --accent: #6cc08f;
+  --on-accent: #0e1f16;
+  --link: #7fd0a1;
+  --focus: #6fb0f5;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --solar-ink: #f2b04a;
+  --solar-fill: #e8a02a;
+  --solar-tint: #3a2a0e;
+  --battery-ink: #78c99a;
+  --battery-fill: #4fae75;
+  --battery-tint: #16301f;
+  --grid-ink: #9dbbd6;
+  --grid-fill: #7d9bb8;
+  --grid-tint: #1c2a38;
+  --load-ink: #c9c4b4;
+  --load-fill: #9a9584;
+  --load-tint: #2a2820;
+
+  --ok-ink: #78c99a;
+  --ok-tint: #16301f;
+  --info-ink: #9fc0e0;
+  --info-tint: #1b2b3b;
+  --warn-ink: #f09a62;
+  --warn-tint: #3a2111;
+  --danger-ink: #f08a82;
+  --danger-tint: #3b1815;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
+}

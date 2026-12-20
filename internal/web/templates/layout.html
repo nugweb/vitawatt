@@ -1,0 +1,57 @@
+{{ define "layout" -}}
+<!doctype html>
+<html lang="{{ .L.Lang }}"{{ with .Theme }} data-theme="{{ . }}"{{ end }}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ with .Title }}{{ . }} · {{ end }}VitaWatt</title>
+  <link rel="icon" href="{{ asset "icons/favicon.svg" }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset "css/tokens.css" }}">
+  <link rel="stylesheet" href="{{ asset "css/base.css" }}">
+  <link rel="stylesheet" href="{{ asset "css/components.css" }}">
+  <link rel="stylesheet" href="{{ asset "css/app.css" }}">
+  <script src="{{ asset "js/ui.js" }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ .L.T "a11y.skip_to_content" }}</a>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="/">{{ icon "sun" }}<span>VitaWatt</span></a>
+      <div class="topbar__tools">
+        {{- if gt (len .L.Languages) 1 }}
+        <label class="sr-only" for="lang-select">{{ .L.T "lang.label" }}</label>
+        <select id="lang-select" class="select select--compact" data-set-lang>
+          {{- range .L.Languages }}
+          <option value="{{ . }}"{{ if eq . $.L.Lang }} selected{{ end }}>{{ $.L.LanguageName . }}</option>
+          {{- end }}
+        </select>
+        {{- end }}
+        <div class="segmented" role="group" aria-label="{{ .L.T "theme.label" }}">
+          <button type="button" class="btn btn--icon" data-set-theme="light" aria-pressed="{{ if eq .Theme "light" }}true{{ else }}false{{ end }}" title="{{ .L.T "theme.light" }}">{{ icon "sun" }}<span class="sr-only">{{ .L.T "theme.light" }}</span></button>
+          <button type="button" class="btn btn--icon" data-set-theme="dark" aria-pressed="{{ if eq .Theme "dark" }}true{{ else }}false{{ end }}" title="{{ .L.T "theme.dark" }}">{{ icon "moon" }}<span class="sr-only">{{ .L.T "theme.dark" }}</span></button>
+          <button type="button" class="btn btn--icon" data-set-theme="system" aria-pressed="{{ if eq .Theme "" }}true{{ else }}false{{ end }}" title="{{ .L.T "theme.system" }}">{{ icon "sun-moon" }}<span class="sr-only">{{ .L.T "theme.system" }}</span></button>
+        </div>
+      </div>
+    </header>
+    {{- if .Nav }}
+    <nav class="nav" aria-label="{{ .L.T "a11y.main_navigation" }}">
+      <ul class="nav__list">
+        {{- range .Nav }}
+        <li class="nav__item"><a class="nav__link" href="{{ .Href }}"{{ if eq .Key $.Current }} aria-current="page"{{ end }}>{{ icon .Icon }}<span>{{ .Label }}</span></a></li>
+        {{- end }}
+      </ul>
+    </nav>
+    {{- end }}
+    <main id="main" class="main">
+      {{- if .Banners }}
+      <div class="stack">
+        {{- range .Banners }}{{ template "banner" . }}{{ end }}
+      </div>
+      {{- end }}
+      {{ template "content" . }}
+    </main>
+  </div>
+</body>
+</html>
+{{- end }}

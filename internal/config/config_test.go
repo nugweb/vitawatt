@@ -40,11 +40,12 @@ func TestOverrides(t *testing.T) {
 		"VITAWATT_TZ":              "Asia/Jakarta",
 		"VITAWATT_TRUSTED_PROXIES": "10.0.0.0/8, 192.168.1.5 ,fd00::/8",
 		"VITAWATT_DEMO":            "true",
+		"VITAWATT_DEV":             "1",
 	}), noFiles)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Listen != "0.0.0.0:9000" || c.DataDir != "/data" || c.LogLevel != slog.LevelDebug || c.LogFormat != "json" || !c.Demo {
+	if c.Listen != "0.0.0.0:9000" || c.DataDir != "/data" || c.LogLevel != slog.LevelDebug || c.LogFormat != "json" || !c.Demo || !c.Dev {
 		t.Errorf("overrides not applied: %+v", c)
 	}
 	if c.Location.String() != "Asia/Jakarta" {
@@ -97,11 +98,12 @@ func TestInvalidValuesReportedTogether(t *testing.T) {
 		"VITAWATT_TZ":              "Mars/Olympus",
 		"VITAWATT_TRUSTED_PROXIES": "not-an-ip",
 		"VITAWATT_DEMO":            "maybe",
+		"VITAWATT_DEV":             "perhaps",
 	}), noFiles)
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	for _, name := range []string{"VITAWATT_LISTEN", "VITAWATT_LOG_LEVEL", "VITAWATT_LOG_FORMAT", "VITAWATT_TZ", "VITAWATT_TRUSTED_PROXIES", "VITAWATT_DEMO"} {
+	for _, name := range []string{"VITAWATT_LISTEN", "VITAWATT_LOG_LEVEL", "VITAWATT_LOG_FORMAT", "VITAWATT_TZ", "VITAWATT_TRUSTED_PROXIES", "VITAWATT_DEMO", "VITAWATT_DEV"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error does not mention %s: %v", name, err)
 		}

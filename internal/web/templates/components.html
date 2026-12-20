@@ -1,0 +1,64 @@
+{{/* Reusable components. Each takes a dict; texts arrive already translated. */}}
+
+{{ define "banner" -}}
+<div class="banner{{ if .Kind }} banner--{{ .Kind }}{{ end }}" role="{{ if eq .Kind "danger" }}alert{{ else }}status{{ end }}">
+  {{ icon .Icon }}<p>{{ .Text }}</p>
+</div>
+{{- end }}
+
+{{/* pill: Level (ok info warn danger solar battery grid load or empty), Icon, Text */}}
+{{ define "pill" -}}
+<span class="pill{{ if .Level }} pill--{{ .Level }}{{ end }}">{{ icon .Icon }}<span>{{ .Text }}</span></span>
+{{- end }}
+
+{{/* help: a "What does this mean?" button with a popover. L, Term, ID */}}
+{{ define "help" -}}
+<button type="button" class="help-btn" popovertarget="{{ .ID }}" aria-label="{{ .L.T "glossary.whats_this" }}: {{ .L.TermName .Term }}">{{ icon "circle-help" }}</button>
+<div id="{{ .ID }}" class="popover" popover>
+  <p class="popover__term">{{ .L.TermName .Term }}</p>
+  <p>{{ .L.TermMeaning .Term }}</p>
+</div>
+{{- end }}
+
+{{/* stat: Kind (solar battery grid load), Icon, Title, Value, Unit, Caption, L, Term, ID */}}
+{{ define "stat" -}}
+<section class="card stat stat--{{ .Kind }}" aria-labelledby="{{ .ID }}-title">
+  <div class="card__head">
+    <h3 class="card__title" id="{{ .ID }}-title">{{ icon .Icon "stat__icon" }}<span>{{ .Title }}</span></h3>
+    {{- if .Term }}{{ template "help" (dict "L" .L "Term" .Term "ID" (printf "%s-help" .ID)) }}{{ end }}
+  </div>
+  <p class="stat__value"><span class="num">{{ .Value }}</span><span class="stat__unit">{{ .Unit }}</span></p>
+  <p class="stat__caption">{{ .Caption }}</p>
+</section>
+{{- end }}
+
+{{/* field: ID, Label, Hint, Error, Type, Value */}}
+{{ define "field" -}}
+<div class="field">
+  <label class="field__label" for="{{ .ID }}">{{ .Label }}</label>
+  <input class="input" id="{{ .ID }}" name="{{ .ID }}" type="{{ with .Type }}{{ . }}{{ else }}text{{ end }}" value="{{ .Value }}"
+    {{- if or .Hint .Error }} aria-describedby="{{ if .Hint }}{{ .ID }}-hint{{ end }}{{ if and .Hint .Error }} {{ end }}{{ if .Error }}{{ .ID }}-error{{ end }}"{{ end }}
+    {{- if .Error }} aria-invalid="true"{{ end }}>
+  {{- if .Hint }}<p class="field__hint" id="{{ .ID }}-hint">{{ .Hint }}</p>{{ end }}
+  {{- if .Error }}<p class="field__error" id="{{ .ID }}-error">{{ icon "circle-x" }}<span>{{ .Error }}</span></p>{{ end }}
+</div>
+{{- end }}
+
+{{/* state: Kind (empty or error), Icon, Title, Body */}}
+{{ define "state" -}}
+<div class="state{{ if eq .Kind "error" }} state--error{{ end }}"{{ if eq .Kind "error" }} role="alert"{{ end }}>
+  {{ icon .Icon }}
+  <p class="state__title">{{ .Title }}</p>
+  <p class="state__body">{{ .Body }}</p>
+</div>
+{{- end }}
+
+{{/* skeleton: Lines (a slice of widths is not needed; a count is enough), L */}}
+{{ define "skeleton" -}}
+<div class="stack" role="status" aria-busy="true">
+  <span class="sr-only">{{ .L.T "state.loading" }}</span>
+  <span class="skeleton skeleton--title" aria-hidden="true"></span>
+  <span class="skeleton" aria-hidden="true"></span>
+  <span class="skeleton" aria-hidden="true"></span>
+</div>
+{{- end }}

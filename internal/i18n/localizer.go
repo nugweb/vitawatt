@@ -48,8 +48,13 @@ func (l Localizer) Duration(d time.Duration) string { return l.B.Duration(l.Lang
 
 // Term returns the name and plain-language meaning of a glossary term.
 func (l Localizer) Term(id string) (name, meaning string) {
-	return l.T("glossary.term." + id + ".name"), l.T("glossary.term." + id + ".meaning")
+	return l.TermName(id), l.TermMeaning(id)
 }
+
+// TermName and TermMeaning exist for templates, which cannot take two results.
+func (l Localizer) TermName(id string) string { return l.T("glossary.term." + id + ".name") }
+
+func (l Localizer) TermMeaning(id string) string { return l.T("glossary.term." + id + ".meaning") }
 
 // LanguageName returns a language's own name.
 func (l Localizer) LanguageName(lang string) string { return l.B.Name(lang) }

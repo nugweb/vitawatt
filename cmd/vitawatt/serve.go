@@ -16,6 +16,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/server"
 	"github.com/OWNER/vitawatt/internal/store"
 	"github.com/OWNER/vitawatt/internal/version"
+	"github.com/OWNER/vitawatt/internal/web"
 )
 
 func init() {
@@ -49,10 +50,14 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 		log.Info("database migrated", "applied", applied)
 	}
 
-	return server.Run(ctx, cfg.Listen, router(), log, 15*time.Second)
+	handler, err := router(cfg, log)
+	if err != nil {
+		return err
+	}
+	return server.Run(ctx, cfg.Listen, handler, log, 15*time.Second)
 }
 
-func router() http.Handler {
+func router(cfg *config.Config, log *slog.Logger) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -62,7 +67,10 @@ func router() http.Handler {
 			version.Info
 		}{Status: "ok", Info: version.Get()})
 	})
-	return mux
+	if _, err := web.Register(mux, web.Options{Dev: cfg.Dev, Location: cfg.Location, Log: log}); err != nil {
+		return nil, fmt.Errorf("set up web layer: %w", err)
+	}
+	return mux, nil
 }
 
 func newLogger(cfg *config.Config, w io.Writer) *slog.Logger {
