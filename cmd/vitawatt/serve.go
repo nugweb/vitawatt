@@ -33,11 +33,7 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 	log := newLogger(cfg, stderr)
 	log.Info("starting", "version", version.Get().String(), "config", cfg)
 
-	dbFile := "vitawatt.db"
-	if cfg.Demo {
-		dbFile = "vitawatt-sim.db"
-	}
-	db, err := store.Open(filepath.Join(cfg.DataDir, dbFile))
+	db, err := store.Open(store.Path(cfg.DataDir, cfg.Demo))
 	if err != nil {
 		return err
 	}

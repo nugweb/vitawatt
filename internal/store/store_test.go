@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -47,8 +48,8 @@ func TestMigrateFreshDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) != 1 || applied[0] != 1 {
-		t.Fatalf("applied = %v, want [1]", applied)
+	if len(applied) != 2 || applied[0] != 1 || applied[1] != 2 {
+		t.Fatalf("applied = %v, want [1 2]", applied)
 	}
 	if _, err := os.Stat(backups); err == nil {
 		t.Error("a fresh database must not produce a backup")
@@ -100,22 +101,23 @@ func TestMigrateBacksUpExistingDatabaseFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	nextVersion := base[len(base)-1].Version + 1
 	next := append(append([]Migration{}, base...), Migration{
-		Version: 2, Name: "extra", SQL: `CREATE TABLE extra (id INTEGER PRIMARY KEY) STRICT;`,
+		Version: nextVersion, Name: "extra", SQL: `CREATE TABLE extra (id INTEGER PRIMARY KEY) STRICT;`,
 	})
 	applied, err := db.migrate(ctx, next, backups, clock)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) != 1 || applied[0] != 2 {
-		t.Fatalf("applied = %v, want [2]", applied)
+	if len(applied) != 1 || applied[0] != nextVersion {
+		t.Fatalf("applied = %v, want [%d]", applied, nextVersion)
 	}
 
 	files, err := os.ReadDir(backups)
 	if err != nil || len(files) != 1 {
 		t.Fatalf("backups = %v, %v; want exactly one", files, err)
 	}
-	if !strings.Contains(files[0].Name(), "pre-migrate-0002") {
+	if !strings.Contains(files[0].Name(), fmt.Sprintf("pre-migrate-%04d", nextVersion)) {
 		t.Errorf("backup name %q should say which migration it precedes", files[0].Name())
 	}
 
@@ -138,7 +140,7 @@ func TestMigrateRefusesDatabaseFromNewerVersion(t *testing.T) {
 	db := openTemp(t)
 	ctx := context.Background()
 	base, _ := Migrations()
-	future := append(append([]Migration{}, base...), Migration{Version: 2, Name: "future", SQL: `SELECT 1;`})
+	future := append(append([]Migration{}, base...), Migration{Version: base[len(base)-1].Version + 1, Name: "future", SQL: `SELECT 1;`})
 	clock := time.Now
 	if _, err := db.migrate(ctx, future, t.TempDir(), clock); err != nil {
 		t.Fatal(err)
@@ -153,8 +155,9 @@ func TestFailedMigrationRollsBack(t *testing.T) {
 	db := openTemp(t)
 	ctx := context.Background()
 	base, _ := Migrations()
+	nextVersion := base[len(base)-1].Version + 1
 	bad := append(append([]Migration{}, base...), Migration{
-		Version: 2, Name: "broken", SQL: `CREATE TABLE half (id INTEGER) STRICT; THIS IS NOT SQL;`,
+		Version: nextVersion, Name: "broken", SQL: `CREATE TABLE half (id INTEGER) STRICT; THIS IS NOT SQL;`,
 	})
 	if _, err := db.migrate(ctx, bad, t.TempDir(), time.Now); err == nil {
 		t.Fatal("want an error from the broken migration")
@@ -164,7 +167,7 @@ func TestFailedMigrationRollsBack(t *testing.T) {
 		t.Errorf("table from a failed migration must not survive: %d, %v", n, err)
 	}
 	var v int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM schema_migrations WHERE version = 2`).Scan(&v); err != nil || v != 0 {
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM schema_migrations WHERE version = ?`, nextVersion).Scan(&v); err != nil || v != 0 {
 		t.Errorf("failed migration must not be recorded: %d, %v", v, err)
 	}
 }

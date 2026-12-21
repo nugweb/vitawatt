@@ -17,4 +17,13 @@ func TestPathSeparatesSimulatorDatabase(t *testing.T) {
 	if realPath == simPath {
 		t.Error("simulator and real databases must be different files")
 	}
+	if sim, known := PathMode(simPath); !known || !sim {
+		t.Errorf("PathMode(%q) = %v, %v", simPath, sim, known)
+	}
+	if sim, known := PathMode(realPath); !known || sim {
+		t.Errorf("PathMode(%q) = %v, %v", realPath, sim, known)
+	}
+	if _, known := PathMode("/tmp/other.db"); known {
+		t.Error("unknown database names must not claim a mode")
+	}
 }
