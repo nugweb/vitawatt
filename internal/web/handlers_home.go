@@ -92,9 +92,10 @@ func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, user auth.User
 		w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
 		return
 	}
+	r = withPagePrefs(r, user.Language, user.Timezone)
 	p := w.r.NewPage(r, w.opts.Location, "home.title")
 	p.Current = "home"
-	p.Nav = w.navItems(p.L, "home")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	p.Scripts = []string{"js/home.js"}
 	view := buildHomeView(p.L, report)
 	view.NoDevices = !report.Demo && len(report.Devices) == 0 && len(report.Values) == 0
@@ -124,10 +125,10 @@ func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, user auth.User
 	w.r.Render(wr, http.StatusOK, "home", p)
 }
 
-func (w *Web) handleLearn(wr http.ResponseWriter, r *http.Request, _ auth.User) {
+func (w *Web) handleLearn(wr http.ResponseWriter, r *http.Request, user auth.User) {
 	p := w.r.NewPage(r, w.opts.Location, "learn.title")
 	p.Current = "learn"
-	p.Nav = w.navItems(p.L, "learn")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	p.Data = learnData{Terms: append([]string(nil), i18n.GlossaryTerms...)}
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
@@ -312,14 +313,18 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 			icon = "battery-low"
 			state = l.T("home.card.battery_discharging")
 		}
-		runtime := l.T("home.card.battery_runtime_unknown")
-		if report.RuntimeKnown {
-			runtime = l.T("home.card.battery_runtime", "duration", l.Duration(report.Runtime))
+		caption := state
+		if report.BatteryDischarging {
+			runtime := l.T("home.card.battery_runtime_unknown")
+			if report.RuntimeKnown {
+				runtime = l.T("home.card.battery_runtime", "duration", l.Duration(report.Runtime))
+			}
+			caption = state + " " + runtime
 		}
 		v.Cards = append(v.Cards, cardView{
 			Kind: "battery", Icon: icon, Title: l.T("home.card.battery"),
 			Value: l.Number(report.BatterySOC, 0), Unit: "%",
-			Caption: state + " " + runtime, Term: "soc", ID: "card-battery",
+			Caption: caption, Term: "soc", ID: "card-battery",
 		})
 	}
 	if report.GridPresentKnown || report.ModeKnown {

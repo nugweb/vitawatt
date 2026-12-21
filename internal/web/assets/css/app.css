@@ -56,6 +56,9 @@
   padding: 0;
   list-style: none;
 }
+.nav__list--desktop {
+  display: none;
+}
 .nav__item {
   flex: 1;
   min-width: 0;
@@ -84,12 +87,70 @@
 .nav__link:hover {
   background: var(--surface-2);
 }
+.nav__item--more {
+  position: relative;
+}
+.nav-more {
+  height: 100%;
+}
+.nav-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.nav-more > summary::-webkit-details-marker {
+  display: none;
+}
+.nav-more[open] > summary {
+  color: var(--accent);
+}
+.nav-more__menu {
+  position: absolute;
+  right: var(--space-2);
+  bottom: calc(100% + var(--space-2));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 13rem;
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+.nav-more__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--hit);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+}
+.nav-more__link:hover {
+  background: var(--surface-2);
+}
+.nav-more__link[aria-current="page"] {
+  background: var(--surface-2);
+  color: var(--accent);
+  font-weight: 600;
+}
 
 .main {
-  padding: var(--space-5) var(--space-4) calc(var(--bottom-nav-h) + var(--space-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4) calc(var(--bottom-nav-h) + var(--space-4));
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
+}
+.app--bare .main {
+  max-width: 28rem;
+  padding-bottom: var(--space-6);
 }
 
 .page-head {
@@ -123,13 +184,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin-top: var(--space-7);
 }
 
 @media (min-width: 56rem) {
   .app {
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
+  }
+  .app--bare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app--bare .main {
+    padding-top: var(--space-7);
+    padding-bottom: var(--space-7);
+  }
+  .nav__list--primary {
+    display: none;
+  }
+  .nav__list--desktop {
+    display: flex;
   }
   .topbar {
     grid-column: 1 / -1;
@@ -165,7 +238,7 @@
     box-shadow: none;
   }
   .main {
-    padding-bottom: var(--space-7);
+    padding-bottom: var(--space-6);
   }
 }
 

@@ -34,6 +34,7 @@ const (
 	settingResetTokenUserID  = "admin_reset_token_user_id"
 	settingResetTokenExpires = "admin_reset_token_expires_at"
 	settingRequire2FA        = "require_2fa"
+	settingInstanceTimezone  = "instance_timezone"
 	sessionCookieHTTPS       = "__Host-vw_session"
 	sessionCookieHTTP        = "vw_session"
 	defaultIdleTimeout       = 30 * time.Minute
@@ -414,6 +415,9 @@ func (s *Service) CompleteSetup(ctx context.Context, token string, in SetupInput
 	id, _ := res.LastInsertId()
 	if err := s.clearSettings(ctx, settingSetupTokenHash, settingSetupTokenExpires); err != nil {
 		return User{}, err
+	}
+	if err := s.db.SetSetting(ctx, settingInstanceTimezone, tz); err != nil {
+		return User{}, fmt.Errorf("auth: store instance timezone: %w", err)
 	}
 	rec, err := s.userByID(ctx, id)
 	if err != nil {

@@ -100,9 +100,10 @@ func TestHistoryRangesDetailHourlyDailyAndGaps(t *testing.T) {
 		t.Errorf("history totals missing production %q", prodText)
 	}
 
-	// Seed hourly summary for the last day and daily summary for the year so
-	// long ranges use the summary tables.
-	hourStart := now.Truncate(time.Hour).Add(-2 * time.Hour)
+	// Seed an hourly summary on a day without detail samples and a daily
+	// summary for the year so long ranges use both summary tables without
+	// colliding with the day ensure-summaries builds from the samples above.
+	hourStart := now.Truncate(24 * time.Hour).Add(-24*time.Hour + 12*time.Hour)
 	stats, err := json.Marshal(map[metric.ID]history.MetricStat{
 		metric.PVPower:     {Count: 12, Min: 100, Max: 500, Sum: 3600, First: 100, Last: 500},
 		metric.OutputPower: {Count: 12, Min: 80, Max: 200, Sum: 1680, First: 80, Last: 200},
@@ -200,9 +201,10 @@ func TestBatteryPageCellsAndSections(t *testing.T) {
 func TestExportPageAndDownloadAsViewer(t *testing.T) {
 	h := newSimHarness(t)
 	admin := h.setupAdmin()
-	if _, err := h.svc.CreateUser(context.Background(), admin, auth.NewUserInput{
+	viewer, err := h.svc.CreateUser(context.Background(), admin, auth.NewUserInput{
 		Username: "viewer9", Password: "viewer9 passphrase!!", Role: auth.RoleViewer,
-	}, time.Now(), "127.0.0.1"); err != nil {
+	}, time.Now(), "127.0.0.1")
+	if err != nil {
 		t.Fatal(err)
 	}
 	cookie := h.loginCookie("viewer9", "viewer9 passphrase!!")
@@ -233,8 +235,10 @@ func TestExportPageAndDownloadAsViewer(t *testing.T) {
 	insertSample(t, h.db, day.Add(10*time.Hour), metric.Inverter, map[metric.ID]float64{
 		metric.PVPower: 800, metric.OutputPower: 300, metric.GridPresent: 1,
 	})
-	dl := h.request(http.MethodGet, "http://example.test/export/download?kind=detail&from=2026-12-21&to=2026-12-21", nil,
-		cookie, &http.Cookie{Name: "vw_lang", Value: "id"})
+	if _, err := h.svc.UpdatePreferences(context.Background(), viewer, "id", "UTC", time.Now(), "127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	dl := h.request(http.MethodGet, "http://example.test/export/download?kind=detail&from=2026-12-21&to=2026-12-21", nil, cookie)
 	if dl.Code != http.StatusOK {
 		t.Fatalf("download = %d body=%s", dl.Code, dl.Body.String())
 	}

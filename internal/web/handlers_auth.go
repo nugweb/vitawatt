@@ -64,6 +64,9 @@ func (w *Web) renderAuthPage(wr http.ResponseWriter, r *http.Request, status int
 }
 
 func (w *Web) renderError(wr http.ResponseWriter, r *http.Request, user auth.User, status int, key string) {
+	if user.ID > 0 {
+		r = withPagePrefs(r, user.Language, user.Timezone)
+	}
 	data := map[string]any{"Key": key, "Status": status}
 	if user.ID > 0 {
 		data["User"] = user

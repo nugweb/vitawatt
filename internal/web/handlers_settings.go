@@ -225,7 +225,7 @@ func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.
 func (w *Web) renderSettings(wr http.ResponseWriter, r *http.Request, user auth.User, status int, notice, errKey, testResult, testErr, backupPath string, extra ...func(*settingsView)) {
 	p := w.r.NewPage(r, w.opts.Location, "settings.title")
 	p.Current = "settings"
-	p.Nav = w.navItems(p.L, "settings")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}

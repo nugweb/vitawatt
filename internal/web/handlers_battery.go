@@ -78,7 +78,7 @@ func (w *Web) latestValues(ctx context.Context) (map[metric.ID]float64, time.Tim
 	return values, latest, nil
 }
 
-func (w *Web) handleBattery(wr http.ResponseWriter, r *http.Request, _ auth.User, _ auth.Session) {
+func (w *Web) handleBattery(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 	values, now, err := w.latestValues(r.Context())
 	if err != nil {
 		w.opts.Log.Error("battery snapshot", "err", err)
@@ -87,7 +87,7 @@ func (w *Web) handleBattery(wr http.ResponseWriter, r *http.Request, _ auth.User
 	}
 	p := w.r.NewPage(r, w.opts.Location, "battery.title")
 	p.Current = "battery"
-	p.Nav = w.navItems(p.L, "battery")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}

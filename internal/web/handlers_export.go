@@ -26,28 +26,16 @@ type exportView struct {
 	ErrorKey string
 }
 
-func (w *Web) navItems(l i18nLocalizer, current string) []NavItem {
-	return []NavItem{
-		{Key: "home", Href: "/", Icon: "house", Label: l.T("nav.home")},
-		{Key: "history", Href: "/history", Icon: "history", Label: l.T("nav.history")},
-		{Key: "battery", Href: "/battery", Icon: "battery-full", Label: l.T("nav.battery")},
-		{Key: "inverter", Href: "/inverter", Icon: "settings", Label: l.T("nav.inverter")},
-		{Key: "events", Href: "/events", Icon: "list", Label: l.T("nav.events")},
-		{Key: "learn", Href: "/learn", Icon: "book-open", Label: l.T("nav.learn")},
-		{Key: "export", Href: "/export", Icon: "download", Label: l.T("nav.export")},
-		{Key: "account", Href: "/account", Icon: "user", Label: l.T("nav.account")},
-	}
-}
-
-func (w *Web) exportDefaults() (from, to time.Time) {
-	now := time.Now().In(w.opts.Location)
-	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, w.opts.Location)
+func (w *Web) exportDefaults(loc *time.Location) (from, to time.Time) {
+	now := time.Now().In(loc)
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	return day, day
 }
 
 func (w *Web) parseExport(r *http.Request) (from, to time.Time, kind export.Kind, fromRaw, toRaw, kindRaw, errorKey string) {
 	q := r.URL.Query()
-	defFrom, defTo := w.exportDefaults()
+	loc := w.locationFor(r)
+	defFrom, defTo := w.exportDefaults(loc)
 	fromRaw = q.Get("from")
 	toRaw = q.Get("to")
 	kindRaw = q.Get("kind")
@@ -62,7 +50,7 @@ func (w *Web) parseExport(r *http.Request) (from, to time.Time, kind export.Kind
 		if raw == "" {
 			return def, nil
 		}
-		t, err := time.ParseInLocation(exportDateLayout, raw, w.opts.Location)
+		t, err := time.ParseInLocation(exportDateLayout, raw, loc)
 		if err != nil {
 			return time.Time{}, err
 		}
@@ -91,19 +79,20 @@ func (w *Web) parseExport(r *http.Request) (from, to time.Time, kind export.Kind
 	return from, to, kind, fromDay.Format(exportDateLayout), toDay.Format(exportDateLayout), string(kind), ""
 }
 
-func (w *Web) renderExport(wr http.ResponseWriter, r *http.Request, status int, fromRaw, toRaw, kindRaw, errorKey string) {
+func (w *Web) renderExport(wr http.ResponseWriter, r *http.Request, user auth.User, status int, fromRaw, toRaw, kindRaw, errorKey string) {
 	p := w.r.NewPage(r, w.opts.Location, "export.title")
 	p.Current = "export"
-	p.Nav = w.navItems(p.L, "export")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}
+	loc := w.locationFor(r)
 	if fromRaw == "" {
-		defFrom, _ := w.exportDefaults()
+		defFrom, _ := w.exportDefaults(loc)
 		fromRaw = defFrom.Format(exportDateLayout)
 	}
 	if toRaw == "" {
-		_, defTo := w.exportDefaults()
+		_, defTo := w.exportDefaults(loc)
 		toRaw = defTo.Format(exportDateLayout)
 	}
 	if kindRaw == "" {
@@ -121,19 +110,19 @@ func (w *Web) renderExport(wr http.ResponseWriter, r *http.Request, status int, 
 	w.r.Render(wr, status, "export", p)
 }
 
-func (w *Web) handleExport(wr http.ResponseWriter, r *http.Request, _ auth.User, _ auth.Session) {
+func (w *Web) handleExport(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 	_, _, _, fromRaw, toRaw, kindRaw, errKey := w.parseExport(r)
 	status := http.StatusOK
 	if errKey != "" {
 		status = http.StatusBadRequest
 	}
-	w.renderExport(wr, r, status, fromRaw, toRaw, kindRaw, errKey)
+	w.renderExport(wr, r, user, status, fromRaw, toRaw, kindRaw, errKey)
 }
 
-func (w *Web) handleExportDownload(wr http.ResponseWriter, r *http.Request, _ auth.User, _ auth.Session) {
+func (w *Web) handleExportDownload(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 	from, to, kind, fromRaw, toRaw, kindRaw, errKey := w.parseExport(r)
 	if errKey != "" {
-		w.renderExport(wr, r, http.StatusBadRequest, fromRaw, toRaw, kindRaw, errKey)
+		w.renderExport(wr, r, user, http.StatusBadRequest, fromRaw, toRaw, kindRaw, errKey)
 		return
 	}
 	db := w.auth.DB()

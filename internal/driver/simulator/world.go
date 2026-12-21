@@ -259,7 +259,7 @@ func (w *World) snapshot(at time.Time) Sample {
 	pv := w.solarW(w.now)
 	load := w.loadW(w.now)
 
-	var chargeW, dischargeW, unmetW float64
+	var chargeW, dischargeW, unmetW, gridImportW float64
 	if surplus := pv - load; surplus > 0 {
 		if soc < 0.999 {
 			chargeW = surplus
@@ -270,9 +270,12 @@ func (w *World) snapshot(at time.Time) Sample {
 		if grid {
 			reserve = shedReserveSOC
 		}
-		if soc > reserve {
+		switch {
+		case soc > reserve:
 			dischargeW = deficit
-		} else if !grid {
+		case grid:
+			gridImportW = deficit
+		default:
 			unmetW = deficit
 		}
 	}
@@ -323,12 +326,14 @@ func (w *World) snapshot(at time.Time) Sample {
 		pvCurrent = pv / pvVoltage
 	}
 
-	mode := metric.ModeGrid
+	// Grid mode means the house is really drawing power from the grid; solar
+	// covering the load (with or without battery charging) is not grid mode.
+	mode := metric.ModeBattery
 	switch {
 	case w.scenarios[ScenarioInverterFault]:
 		mode = metric.ModeFault
-	case !grid || dischargeW > 0:
-		mode = metric.ModeBattery
+	case gridImportW > 0.5:
+		mode = metric.ModeGrid
 	}
 
 	var warnings int

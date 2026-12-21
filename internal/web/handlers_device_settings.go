@@ -70,7 +70,7 @@ type deviceSettingsView struct {
 func (w *Web) renderDeviceSettings(wr http.ResponseWriter, r *http.Request, user auth.User, status int, view deviceSettingsView) {
 	p := w.r.NewPage(r, w.opts.Location, "inverter.title")
 	p.Current = "inverter"
-	p.Nav = w.navItems(p.L, "inverter")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}

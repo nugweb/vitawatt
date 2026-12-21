@@ -68,7 +68,7 @@ func (w *Web) dataOrigin(ctx context.Context) driver.Origin {
 	return driver.OriginReal
 }
 
-func (w *Web) handleHistory(wr http.ResponseWriter, r *http.Request, _ auth.User, _ auth.Session) {
+func (w *Web) handleHistory(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 	rangeKey := r.URL.Query().Get("range")
 	def := historyRanges[1]
 	found := false
@@ -90,7 +90,7 @@ func (w *Web) handleHistory(wr http.ResponseWriter, r *http.Request, _ auth.User
 
 	p := w.r.NewPage(r, w.opts.Location, "history.title")
 	p.Current = "history"
-	p.Nav = w.navItems(p.L, "history")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	p.Scripts = []string{"js/chart.js"}
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))

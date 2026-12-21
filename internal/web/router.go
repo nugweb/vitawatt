@@ -87,6 +87,19 @@ func NewRouter(opts Options) (*Router, error) {
 		return nil, err
 	}
 	r.AllowQueryOverrides = opts.Dev
+	if opts.Auth != nil && opts.Auth.DB() != nil {
+		r.InstanceLocation = func() *time.Location {
+			raw, ok, err := opts.Auth.DB().GetSetting(context.Background(), "instance_timezone")
+			if err != nil || !ok || raw == "" {
+				return nil
+			}
+			loc, err := time.LoadLocation(raw)
+			if err != nil {
+				return nil
+			}
+			return loc
+		}
+	}
 	inverter := opts.InverterSettings
 	if inverter == nil && opts.Auth != nil && opts.Auth.DB() != nil {
 		inverter = settings.NewService(settings.Options{
@@ -217,6 +230,7 @@ func (rt *Router) protect(policy Policy, next http.Handler) http.Handler {
 			http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusFound) //nolint:gosec // fixed local login path
 			return
 		}
+		r = withPagePrefs(r, user.Language, user.Timezone)
 		if user.MustChangePassword && r.URL.Path != "/account/password" && r.URL.Path != "/logout" {
 			http.Redirect(w, r, "/account/password", http.StatusFound)
 			return

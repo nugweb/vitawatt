@@ -34,9 +34,9 @@ type eventsView struct {
 	Error  string
 }
 
-func (w *Web) handleEvents(wr http.ResponseWriter, r *http.Request, _ auth.User, _ auth.Session) {
+func (w *Web) handleEvents(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 	q := r.URL.Query()
-	loc := w.opts.Location
+	loc := w.locationFor(r)
 	now := time.Now().In(loc)
 	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	defFrom := day.AddDate(0, 0, -6)
@@ -46,7 +46,7 @@ func (w *Web) handleEvents(wr http.ResponseWriter, r *http.Request, _ auth.User,
 
 	p := w.r.NewPage(r, loc, "events.title")
 	p.Current = "events"
-	p.Nav = w.navItems(p.L, "events")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}

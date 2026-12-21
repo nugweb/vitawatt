@@ -21,7 +21,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">{{ .L.T "a11y.skip_to_content" }}</a>
-  <div class="app">
+  <div class="app{{ if not .Nav.All }} app--bare{{ end }}">
     <header class="topbar">
       <a class="brand" href="/">{{ icon "sun" }}<span>VitaWatt</span></a>
       <div class="topbar__tools">
@@ -40,10 +40,27 @@
         </div>
       </div>
     </header>
-    {{- if .Nav }}
+    {{- if .Nav.All }}
     <nav class="nav" aria-label="{{ .L.T "a11y.main_navigation" }}">
-      <ul class="nav__list">
-        {{- range .Nav }}
+      <ul class="nav__list nav__list--primary">
+        {{- range .Nav.Primary }}
+        <li class="nav__item"><a class="nav__link" href="{{ .Href }}"{{ if eq .Key $.Current }} aria-current="page"{{ end }}>{{ icon .Icon }}<span>{{ .Label }}</span></a></li>
+        {{- end }}
+        {{- if .Nav.More }}
+        <li class="nav__item nav__item--more">
+          <details class="nav-more">
+            <summary class="nav__link">{{ icon "menu" }}<span>{{ .L.T "nav.more" }}</span></summary>
+            <ul class="nav-more__menu">
+              {{- range .Nav.More }}
+              <li><a class="nav-more__link" href="{{ .Href }}"{{ if eq .Key $.Current }} aria-current="page"{{ end }}>{{ icon .Icon }}<span>{{ .Label }}</span></a></li>
+              {{- end }}
+            </ul>
+          </details>
+        </li>
+        {{- end }}
+      </ul>
+      <ul class="nav__list nav__list--desktop">
+        {{- range .Nav.All }}
         <li class="nav__item"><a class="nav__link" href="{{ .Href }}"{{ if eq .Key $.Current }} aria-current="page"{{ end }}>{{ icon .Icon }}<span>{{ .Label }}</span></a></li>
         {{- end }}
       </ul>

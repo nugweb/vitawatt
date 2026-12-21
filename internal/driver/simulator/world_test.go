@@ -320,3 +320,35 @@ func TestPI30ResponsesFollowWorldState(t *testing.T) {
 		t.Error("a setter command must not be recognized by the read-only simulator")
 	}
 }
+
+func TestSolarCoveringLoadIsNotGridMode(t *testing.T) {
+	noon := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	clk := clock.NewFake(noon)
+	w := testWorld(t, noon, Options{Clock: clk, Seed: 1, InitialSOC: 0.6})
+	s := w.Sample(noon)
+	if s.Inverter[metric.PVPower] <= s.Inverter[metric.OutputPower] {
+		t.Fatalf("test needs solar above load: pv=%v load=%v", s.Inverter[metric.PVPower], s.Inverter[metric.OutputPower])
+	}
+	if int(s.Inverter[metric.InvMode]) != metric.ModeBattery {
+		t.Errorf("mode with solar covering load = %v, want ModeBattery", s.Inverter[metric.InvMode])
+	}
+	if p, ok := w.PI30Response("QMOD"); !ok || p != "B" {
+		t.Errorf("QMOD with solar covering load = %q, %v; want B", p, ok)
+	}
+
+	// At night the battery covers the load until its reserve; only when the
+	// house actually draws from the grid does the mode become ModeGrid.
+	night := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
+	clkNight := clock.NewFake(night)
+	wGrid := testWorld(t, night, Options{Clock: clkNight, Seed: 1, InitialSOC: 0.6, Scenarios: []Scenario{ScenarioBatteryLow}})
+	sGrid := wGrid.Sample(night)
+	if sGrid.Inverter[metric.PVPower] != 0 || sGrid.Inverter[metric.GridPresent] != 1 {
+		t.Fatalf("grid test setup: pv=%v grid=%v", sGrid.Inverter[metric.PVPower], sGrid.Inverter[metric.GridPresent])
+	}
+	if int(sGrid.Inverter[metric.InvMode]) != metric.ModeGrid {
+		t.Errorf("mode while drawing from grid = %v, want ModeGrid", sGrid.Inverter[metric.InvMode])
+	}
+	if p, ok := wGrid.PI30Response("QMOD"); !ok || p != "L" {
+		t.Errorf("QMOD while drawing from grid = %q, %v; want L", p, ok)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +71,7 @@ func demoHome() status.Source {
 
 func TestWizardCompletesInDemoModeEnAndId(t *testing.T) {
 	h := newTask11Harness(t, true, demoHome(), nil)
-	h.setupAdmin()
+	admin := h.setupAdmin()
 	cookie := h.loginCookie("admin", "correct horse battery")
 	if filepath.Base(h.db.Path()) != "vitawatt-sim.db" {
 		t.Fatalf("demo database = %s, want vitawatt-sim.db", h.db.Path())
@@ -83,8 +84,11 @@ func TestWizardCompletesInDemoModeEnAndId(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Setup wizard") {
 		t.Fatalf("wizard step 1 = %d body=%s", rec.Code, rec.Body.String())
 	}
-	// The same wizard renders in Indonesian from the reader's cookie.
-	recID := h.request(http.MethodGet, "http://example.test/wizard?step=1", nil, cookie, &http.Cookie{Name: "vw_lang", Value: "id"})
+	// The same wizard renders in Indonesian when the account language is id.
+	if _, err := h.svc.UpdatePreferences(context.Background(), admin, "id", "UTC", time.Now(), "127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	recID := h.request(http.MethodGet, "http://example.test/wizard?step=1", nil, cookie)
 	if recID.Code != http.StatusOK || !strings.Contains(recID.Body.String(), "Wizard pemasangan") {
 		t.Errorf("wizard step 1 id = %d", recID.Code)
 	}
@@ -306,17 +310,17 @@ func TestSettingsSavesThresholdsBackupAndHidesSecrets(t *testing.T) {
 	if rec.Code != http.StatusOK || strings.Contains(body, "SECRET-TOKEN-123") {
 		t.Errorf("settings page must hide secrets, code=%d", rec.Code)
 	}
-	if !strings.Contains(body, "Saved BMS") || !strings.Contains(body, "configured in the environment") {
+	if !strings.Contains(body, "Saved BMS") || !strings.Contains(body, "Token bot Telegram sudah dikonfigurasi di environment.") {
 		t.Errorf("settings page missing device or telegram status")
 	}
 
 	rec = h.request(http.MethodPost, "http://example.test/settings/devices/test", url.Values{"id": {dev.ID}}, cookie)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Read test succeeded") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Tes baca berhasil.") {
 		t.Errorf("device test = %d body=%s", rec.Code, rec.Body.String())
 	}
 
 	rec = h.request(http.MethodPost, "http://example.test/settings/backup", nil, cookie)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Backup file") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "File backup") {
 		t.Fatalf("backup = %d body=%s", rec.Code, rec.Body.String())
 	}
 	files, err := os.ReadDir(filepath.Join(filepath.Dir(h.db.Path()), "backups"))
@@ -330,5 +334,76 @@ func TestSettingsSavesThresholdsBackupAndHidesSecrets(t *testing.T) {
 	}
 	if _, err := device.Get(ctx, h.db, dev.ID); err == nil {
 		t.Error("device should be deleted")
+	}
+}
+
+func TestNavigationIsRoleAwareAndPhoneFriendly(t *testing.T) {
+	h := newTask11Harness(t, true, demoHome(), nil)
+	admin := h.setupAdmin()
+	ctx := context.Background()
+	if _, err := h.svc.CreateUser(ctx, admin, auth.NewUserInput{
+		Username: "navviewer", DisplayName: "Nav Viewer", Password: "navviewer passphrase!", Role: auth.RoleViewer,
+		Language: "en", Timezone: "UTC",
+	}, time.Now(), "127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	adminCookie := h.loginCookie("admin", "correct horse battery")
+	viewerCookie := h.loginCookie("navviewer", "navviewer passphrase!")
+
+	adminBody := h.request(http.MethodGet, "http://example.test/", nil, adminCookie).Body.String()
+	if !strings.Contains(adminBody, `href="/settings"`) {
+		t.Error("admin navigation must link to Settings")
+	}
+	viewerBody := h.request(http.MethodGet, "http://example.test/", nil, viewerCookie).Body.String()
+	if strings.Contains(viewerBody, `href="/settings"`) {
+		t.Error("viewer navigation must not link to Settings")
+	}
+	mobile := viewerBody
+	if idx := strings.Index(viewerBody, "nav__list--desktop"); idx >= 0 {
+		mobile = viewerBody[:idx]
+	}
+	if got := strings.Count(mobile, `class="nav__item`); got != 5 {
+		t.Errorf("phone navigation has %d slots, want 5 (four primary links and More)", got)
+	}
+	for _, want := range []string{`href="/"`, `href="/history"`, `href="/battery"`, `href="/events"`, `class="nav-more"`} {
+		if !strings.Contains(mobile, want) {
+			t.Errorf("phone navigation missing %q", want)
+		}
+	}
+	inverterLink := regexp.MustCompile(`<a class="nav__link" href="/inverter"[^>]*>(.*?)</a>`).FindStringSubmatch(viewerBody)
+	if len(inverterLink) < 2 || !strings.Contains(inverterLink[1], "#gauge") || strings.Contains(inverterLink[1], "#settings") {
+		t.Errorf("inverter navigation item should use the gauge icon, got %q", inverterLink)
+	}
+}
+
+func TestAuthPagesUseCenteredBareLayoutAndConsistentSpacing(t *testing.T) {
+	h := newAuthHarness(t, auth.Options{})
+	check := func(target string) {
+		t.Helper()
+		body := h.request(http.MethodGet, "http://example.test"+target, nil).Body.String()
+		if !strings.Contains(body, `class="app app--bare"`) {
+			t.Errorf("%s should use the bare one-column layout", target)
+		}
+		if strings.Contains(body, `<nav class="nav"`) {
+			t.Errorf("%s should not render the main navigation", target)
+		}
+	}
+	check("/setup")
+	check("/reset")
+	h.setupAdmin()
+	check("/login")
+	check("/reset")
+	appCSS := readAsset(t, "css/app.css")
+	if !regexp.MustCompile(`(?s)\.app--bare\s+\.main\s*\{[^}]*max-width:\s*28rem`).MatchString(appCSS) {
+		t.Error("bare layout must center a card column of about 28rem")
+	}
+	if !regexp.MustCompile(`(?s)@media \(min-width: 56rem\)\s*\{[\s\S]*?\.app--bare\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)`).MatchString(appCSS) {
+		t.Error("bare layout must stay one column on desktop")
+	}
+	if !regexp.MustCompile(`(?s)\.main\s*\{[^}]*gap:\s*var\(--space-4\)`).MatchString(appCSS) {
+		t.Error("main content must use the stack spacing token")
+	}
+	if regexp.MustCompile(`(?s)\.section\s*\{[^}]*margin-top`).MatchString(appCSS) {
+		t.Error("sections must not add an ad-hoc margin-top on top of stack spacing")
 	}
 }

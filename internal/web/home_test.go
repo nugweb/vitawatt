@@ -79,7 +79,7 @@ func TestHomeWithSimulatorShowsStatusFlowCardsAndDemo(t *testing.T) {
 	input := simulatorInput(t, at, "")
 	src := &staticSource{in: input}
 	h := newAuthHarnessWithWeb(t, auth.Options{}, func(o *Options) { o.Home = src })
-	h.setupAdmin()
+	admin := h.setupAdmin()
 	cookie := h.loginCookie("admin", "correct horse battery")
 	rec := h.request(http.MethodGet, "http://example.test/", nil, cookie)
 	if rec.Code != http.StatusOK {
@@ -89,15 +89,19 @@ func TestHomeWithSimulatorShowsStatusFlowCardsAndDemo(t *testing.T) {
 	for _, want := range []string{
 		`lang="en"`, "Demo mode", "simulated data",
 		`data-card="solar"`, `data-card="load"`, `data-card="battery"`, `data-card="grid"`,
-		`data-status`, "flow-edge", `<svg class="flow" viewBox="0 0 400 270" role="img" aria-labelledby="flow-title flow-desc">`,
+		`data-status`, "flow-edge", `<svg class="flow flow--wide" viewBox="0 0 540 340" role="img" aria-labelledby="flow-title flow-desc">`,
+		`<svg class="flow flow--narrow" viewBox="0 0 280 450" role="img" aria-labelledby="flow-title-narrow flow-desc-narrow">`,
 		"<title id=\"flow-title\">Energy flow</title>", "<desc id=\"flow-desc\">Energy flow:",
-		"Today: 5.00 kWh", "Solar covered 50% of home use today.",
-		"left at the current load.", "Inverter mode:",
+		"Today: 5.00 kWh. Solar covered 50% of home use today.",
+		"Charging.", "Inverter mode:", "Running on solar and battery",
 		`class="help-btn"`, "css/flow.css", "js/home.js",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home page missing %q", want)
 		}
+	}
+	if regexp.MustCompile(`data-card="battery"[\s\S]*?left at the current load`).MatchString(body) {
+		t.Error("charging battery card must not show usage time left")
 	}
 	if regexp.MustCompile(`data-card="solar"[\s\S]*?data-field="value">[^<]+<`).FindString(body) == "" {
 		t.Error("solar card has no value")
@@ -105,20 +109,34 @@ func TestHomeWithSimulatorShowsStatusFlowCardsAndDemo(t *testing.T) {
 	if !regexp.MustCompile(`class="[^"]*flow-edge--active[^"]*" data-edge="solar"`).MatchString(body) {
 		t.Error("solar flow should be active at noon")
 	}
-	if strings.Count(body, `class="help-btn"`) < 5 {
-		t.Errorf("every unit needs a help popover, found %d help buttons", strings.Count(body, `class="help-btn"`))
+	if got := strings.Count(body, `class="help-btn"`); got != 4 {
+		t.Errorf("help buttons = %d, want 4 (three stat cards and one flow diagram help)", got)
+	}
+	if strings.Count(body, `flow-help-watt`) != 2 || strings.Contains(body, `flow-help-energy`) {
+		t.Error("the flow card should have exactly one contextual help button")
+	}
+	flowCSS := readAsset(t, "css/flow.css")
+	if !strings.Contains(flowCSS, "max-width: 40rem") || !strings.Contains(flowCSS, "min-width: 56rem") || !strings.Contains(flowCSS, ".flow--narrow") {
+		t.Error("flow diagram CSS must cap width and switch to the narrow layout on phones")
 	}
 	if !regexp.MustCompile(`data-edge="solar"[^>]*stroke-width="[1-9]`).MatchString(body) {
 		t.Error("active solar flow should have a positive stroke width")
 	}
 
-	// Indonesian formatting and text on the same data.
-	idRec := h.request(http.MethodGet, "http://example.test/", nil, cookie, &http.Cookie{Name: "vw_lang", Value: "id"})
+	// The account language wins over cookies: an admin saved as Indonesian
+	// gets Indonesian without any language cookie or Accept-Language header.
+	if _, err := h.svc.UpdatePreferences(context.Background(), admin, "id", "UTC", time.Now(), "127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	idRec := h.request(http.MethodGet, "http://example.test/", nil, cookie)
 	idBody := idRec.Body.String()
-	for _, want := range []string{`lang="id"`, "Panel surya", "5,00 kWh", "Semua normal", "Panel sedang mengisi baterai"} {
+	for _, want := range []string{`<html lang="id"`, "Panel surya", "5,00 kWh", "Semua normal", "Panel sedang mengisi baterai", "Memakai surya dan baterai", "Hari ini: 5,00 kWh. Surya memenuhi 50% kebutuhan rumah hari ini."} {
 		if !strings.Contains(idBody, want) {
 			t.Errorf("Indonesian home page missing %q", want)
 		}
+	}
+	if regexp.MustCompile(`data-card="battery"[\s\S]*?Sekitar [^<]*pada beban saat ini`).MatchString(idBody) {
+		t.Error("Indonesian charging battery card must not show usage time left")
 	}
 }
 
@@ -245,11 +263,14 @@ func TestHomeStreamRequiresLoginAndPushesUpdates(t *testing.T) {
 
 func TestLearnPageListsAllTermsInBothLanguages(t *testing.T) {
 	h := newAuthHarness(t, auth.Options{})
-	h.setupAdmin()
+	admin := h.setupAdmin()
 	cookie := h.loginCookie("admin", "correct horse battery")
 	bundle := i18n.MustDefault()
 	for _, lang := range []string{"en", "id"} {
-		rec := h.request(http.MethodGet, "http://example.test/learn", nil, cookie, &http.Cookie{Name: "vw_lang", Value: lang})
+		if _, err := h.svc.UpdatePreferences(context.Background(), admin, lang, "UTC", time.Now(), "127.0.0.1"); err != nil {
+			t.Fatal(err)
+		}
+		rec := h.request(http.MethodGet, "http://example.test/learn", nil, cookie)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("learn %s = %d body=%s", lang, rec.Code, rec.Body.String())
 		}

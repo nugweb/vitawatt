@@ -26,13 +26,13 @@ func (w *Web) styleguide(rw http.ResponseWriter, req *http.Request) {
 	p := w.r.NewPage(req, w.opts.Location, "")
 	p.Title = "Style guide"
 	p.Current = "home"
-	p.Nav = []NavItem{
+	p.Nav = buildNav([]NavItem{
 		{Key: "home", Href: "#", Icon: "house", Label: "Home"},
 		{Key: "history", Href: "#", Icon: "history", Label: "History"},
 		{Key: "battery", Href: "#", Icon: "battery-full", Label: "Battery"},
 		{Key: "events", Href: "#", Icon: "list", Label: "Events"},
 		{Key: "settings", Href: "#", Icon: "settings", Label: "Settings"},
-	}
+	})
 	p.Data = styleguideData{
 		Tokens: styleguideTokens,
 		Banners: []Banner{

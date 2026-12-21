@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"fmt"
 	"html/template"
@@ -17,14 +18,6 @@ import (
 //go:embed templates
 var templateFiles embed.FS
 
-// NavItem is one entry of the main navigation.
-type NavItem struct {
-	Key   string // matches Page.Current
-	Href  string
-	Icon  string
-	Label string // already translated
-}
-
 // Banner is a message shown above the page content.
 type Banner struct {
 	Kind string // "info", "demo", "warn" or "danger"
@@ -37,7 +30,7 @@ type Page struct {
 	Title   string // already translated
 	L       i18n.Localizer
 	Theme   string // "light", "dark" or "" for the system setting
-	Nav     []NavItem
+	Nav     Nav
 	Current string
 	Banners []Banner
 	CSRF    string
@@ -55,6 +48,10 @@ type Renderer struct {
 	// AllowQueryOverrides lets ?lang= and ?theme= pick the language and theme.
 	// It is for development and screenshots only: production reads cookies.
 	AllowQueryOverrides bool
+
+	// InstanceLocation returns the instance time zone saved by setup. Nil
+	// falls back to the location passed by the caller (VITAWATT_TZ).
+	InstanceLocation func() *time.Location
 }
 
 // NewRenderer parses every page template against the shared layout and
@@ -150,8 +147,25 @@ const (
 	themeCookie = "vw_theme"
 )
 
-// NewPage builds a Page for r: the language comes from the cookie or the
-// browser, the theme from its cookie, and the time zone from loc.
+type pagePrefsKey struct{}
+
+type pagePrefs struct {
+	language string
+	timezone string
+}
+
+func withPagePrefs(req *http.Request, language, timezone string) *http.Request {
+	return req.WithContext(context.WithValue(req.Context(), pagePrefsKey{}, pagePrefs{language: language, timezone: timezone}))
+}
+
+func pagePrefsFrom(req *http.Request) pagePrefs {
+	p, _ := req.Context().Value(pagePrefsKey{}).(pagePrefs)
+	return p
+}
+
+// NewPage builds a Page for r. Language order is account, cookie, browser,
+// then English; the page time zone is the account's, then the instance's
+// saved zone, then loc. The theme comes from its cookie.
 func (r *Renderer) NewPage(req *http.Request, loc *time.Location, titleKey string) *Page {
 	cookie := ""
 	if c, err := req.Cookie(langCookie); err == nil {
@@ -160,8 +174,20 @@ func (r *Renderer) NewPage(req *http.Request, loc *time.Location, titleKey strin
 	if q := req.URL.Query().Get("lang"); r.AllowQueryOverrides && q != "" {
 		cookie = q
 	}
-	lang := i18n.Pick(r.bundle.Languages(), i18n.Fallback, "", cookie, req.Header.Get("Accept-Language"))
-	l := r.bundle.For(lang, loc)
+	prefs := pagePrefsFrom(req)
+	lang := i18n.Pick(r.bundle.Languages(), i18n.Fallback, prefs.language, cookie, req.Header.Get("Accept-Language"))
+	pageLoc := loc
+	if r.InstanceLocation != nil {
+		if l := r.InstanceLocation(); l != nil {
+			pageLoc = l
+		}
+	}
+	if prefs.timezone != "" {
+		if l, err := time.LoadLocation(prefs.timezone); err == nil {
+			pageLoc = l
+		}
+	}
+	l := r.bundle.For(lang, pageLoc)
 
 	theme := ""
 	if c, err := req.Cookie(themeCookie); err == nil && (c.Value == "light" || c.Value == "dark") {
@@ -195,4 +221,23 @@ func DisconnectedBanner(l i18n.Localizer, device string) Banner {
 // InsecureBanner warns that the page is served without HTTPS.
 func InsecureBanner(l i18n.Localizer) Banner {
 	return Banner{Kind: "danger", Icon: "triangle-alert", Text: l.T("banner.insecure")}
+}
+
+// locationFor returns the time zone a page handler should use for the request:
+// the account's zone, then the instance zone saved at setup, then VITAWATT_TZ.
+func (w *Web) locationFor(r *http.Request) *time.Location {
+	prefs := pagePrefsFrom(r)
+	if prefs.timezone != "" {
+		if l, err := time.LoadLocation(prefs.timezone); err == nil {
+			return l
+		}
+	}
+	if w.auth != nil && w.auth.DB() != nil {
+		if raw, ok, err := w.auth.DB().GetSetting(r.Context(), "instance_timezone"); err == nil && ok && raw != "" {
+			if l, err := time.LoadLocation(raw); err == nil {
+				return l
+			}
+		}
+	}
+	return w.opts.Location
 }

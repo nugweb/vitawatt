@@ -63,6 +63,9 @@
 .stat--grid .stat__icon {
   color: var(--grid-ink);
 }
+.stat--grid .stat__value {
+  font-size: var(--text-xl);
+}
 .stat--load .card__title,
 .stat--load .stat__icon {
   color: var(--load-ink);

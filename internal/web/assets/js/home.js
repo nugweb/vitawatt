@@ -21,6 +21,10 @@
       return cls;
     }
 
+    function each(selector, fn) {
+      root.querySelectorAll(selector).forEach(fn);
+    }
+
     function updateFlow(flow) {
       if (!flow) return;
       var edges = [
@@ -29,27 +33,30 @@
         { key: "grid", data: flow.grid, kind: "grid" }
       ];
       edges.forEach(function (edge) {
-        var path = root.querySelector('[data-edge="' + edge.key + '"]');
-        if (path && edge.data) {
-          path.setAttribute("class", flowClass(edge.kind, edge.data.active, edge.data.rate, edge.data.reverse));
-          path.setAttribute("stroke-width", edge.data.active ? String(edge.data.width) : "0");
+        if (edge.data) {
+          each('[data-edge="' + edge.key + '"]', function (path) {
+            path.setAttribute("class", flowClass(edge.kind, edge.data.active, edge.data.rate, edge.data.reverse));
+            path.setAttribute("stroke-width", edge.data.active ? String(edge.data.width) : "0");
+          });
         }
-        setText(root.querySelector('[data-edge-label="' + edge.key + '"]'), edge.data && edge.data.label);
+        each('[data-edge-label="' + edge.key + '"]', function (label) {
+          setText(label, edge.data && edge.data.label);
+        });
       });
       if (flow.battery) {
-        var charge = root.querySelector('[data-edge="battery-charge"]');
-        var discharge = root.querySelector('[data-edge="battery-discharge"]');
         var charging = !!(flow.battery.active && !flow.battery.reverse);
         var discharging = !!(flow.battery.active && flow.battery.reverse);
-        if (charge) {
-          charge.setAttribute("class", flowClass("battery", charging, flow.battery.rate, false));
-          charge.setAttribute("stroke-width", charging ? String(flow.battery.width) : "0");
-        }
-        if (discharge) {
-          discharge.setAttribute("class", flowClass("battery", discharging, flow.battery.rate, false));
-          discharge.setAttribute("stroke-width", discharging ? String(flow.battery.width) : "0");
-        }
-        setText(root.querySelector('[data-edge-label="battery"]'), flow.battery.label);
+        each('[data-edge="battery-charge"]', function (path) {
+          path.setAttribute("class", flowClass("battery", charging, flow.battery.rate, false));
+          path.setAttribute("stroke-width", charging ? String(flow.battery.width) : "0");
+        });
+        each('[data-edge="battery-discharge"]', function (path) {
+          path.setAttribute("class", flowClass("battery", discharging, flow.battery.rate, false));
+          path.setAttribute("stroke-width", discharging ? String(flow.battery.width) : "0");
+        });
+        each('[data-edge-label="battery"]', function (label) {
+          setText(label, flow.battery.label);
+        });
       }
     }
 

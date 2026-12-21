@@ -31,69 +31,129 @@
         <h2 id="flow-heading" class="card__title">{{ icon "activity" "stat__icon" }}<span>{{ .Data.Flow.Title }}</span></h2>
         <span class="cluster">
           {{ template "help" (dict "L" .L "Term" "watt" "ID" "flow-help-watt") }}
-          {{ template "help" (dict "L" .L "Term" "energy" "ID" "flow-help-energy") }}
         </span>
       </div>
       <figure class="flow-figure">
-        <svg class="flow" viewBox="0 0 400 270" role="img" aria-labelledby="flow-title flow-desc">
+        <svg class="flow flow--wide" viewBox="0 0 540 340" role="img" aria-labelledby="flow-title flow-desc">
           <title id="flow-title">{{ .Data.Flow.Title }}</title>
           <desc id="flow-desc">{{ .Data.Flow.Alt }}</desc>
           <defs>
-            <marker id="flow-arrow-solar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--solar"></path></marker>
-            <marker id="flow-arrow-battery" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--battery"></path></marker>
-            <marker id="flow-arrow-grid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--grid"></path></marker>
-            <marker id="flow-arrow-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--load"></path></marker>
+            <marker id="flow-arrow-solar-wide" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--solar"></path></marker>
+            <marker id="flow-arrow-battery-wide" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--battery"></path></marker>
+            <marker id="flow-arrow-grid-wide" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--grid"></path></marker>
+            <marker id="flow-arrow-load-wide" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--load"></path></marker>
           </defs>
 
           {{- if .Data.Flow.Solar.Known }}
-          <path class="{{ flowClass .Data.Flow.Solar }} flow-edge--solar" data-edge="solar" d="M118 64 L164 93" stroke-width="{{ if .Data.Flow.Solar.Active }}{{ .Data.Flow.Solar.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-solar)"></path>
+          <path class="{{ flowClass .Data.Flow.Solar }} flow-edge--solar" data-edge="solar" d="M135 72 L225 140" stroke-width="{{ if .Data.Flow.Solar.Active }}{{ .Data.Flow.Solar.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-solar-wide)"></path>
           {{- end }}
           {{- if .Data.Flow.Home.Known }}
-          <path class="{{ flowClass .Data.Flow.Home }} flow-edge--load" data-edge="home" d="M236 93 L286 66" stroke-width="{{ if .Data.Flow.Home.Active }}{{ .Data.Flow.Home.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-load)"></path>
+          <path class="{{ flowClass .Data.Flow.Home }} flow-edge--load" data-edge="home" d="M310 140 L405 72" stroke-width="{{ if .Data.Flow.Home.Active }}{{ .Data.Flow.Home.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-load-wide)"></path>
           {{- end }}
           {{- if .Data.Flow.Batt.Known }}
-          <path class="flow-edge flow-edge--battery{{ if and .Data.Flow.Batt.Active (not .Data.Flow.Batt.Reverse) }} flow-edge--active flow-edge--{{ .Data.Flow.Batt.Rate }}{{ end }}" data-edge="battery-charge" d="M238 130 L302 196" stroke-width="{{ if and .Data.Flow.Batt.Active (not .Data.Flow.Batt.Reverse) }}{{ .Data.Flow.Batt.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-battery)"></path>
-          <path class="flow-edge flow-edge--battery{{ if and .Data.Flow.Batt.Active .Data.Flow.Batt.Reverse }} flow-edge--active flow-edge--{{ .Data.Flow.Batt.Rate }}{{ end }}" data-edge="battery-discharge" d="M294 194 L231 128" stroke-width="{{ if and .Data.Flow.Batt.Active .Data.Flow.Batt.Reverse }}{{ .Data.Flow.Batt.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-battery)"></path>
+          <path class="flow-edge flow-edge--battery{{ if and .Data.Flow.Batt.Active (not .Data.Flow.Batt.Reverse) }} flow-edge--active flow-edge--{{ .Data.Flow.Batt.Rate }}{{ end }}" data-edge="battery-charge" d="M330 192 L415 264" stroke-width="{{ if and .Data.Flow.Batt.Active (not .Data.Flow.Batt.Reverse) }}{{ .Data.Flow.Batt.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-battery-wide)"></path>
+          <path class="flow-edge flow-edge--battery{{ if and .Data.Flow.Batt.Active .Data.Flow.Batt.Reverse }} flow-edge--active flow-edge--{{ .Data.Flow.Batt.Rate }}{{ end }}" data-edge="battery-discharge" d="M408 258 L322 186" stroke-width="{{ if and .Data.Flow.Batt.Active .Data.Flow.Batt.Reverse }}{{ .Data.Flow.Batt.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-battery-wide)"></path>
           {{- end }}
           {{- if .Data.Flow.Grid.Known }}
-          <path class="{{ flowClass .Data.Flow.Grid }} flow-edge--grid" data-edge="grid" d="M118 204 L168 140" stroke-width="{{ if .Data.Flow.Grid.Active }}{{ .Data.Flow.Grid.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-grid)"></path>
+          <path class="{{ flowClass .Data.Flow.Grid }} flow-edge--grid" data-edge="grid" d="M120 264 L225 192" stroke-width="{{ if .Data.Flow.Grid.Active }}{{ .Data.Flow.Grid.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-grid-wide)"></path>
           {{- end }}
 
           <g class="flow-node flow-node--solar">
-            <rect x="12" y="22" width="110" height="48" rx="8"></rect>
-            <text x="67" y="51" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.solar" }}</text>
+            <rect x="20" y="20" width="150" height="52" rx="8"></rect>
+            <text x="95" y="51" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.solar" }}</text>
           </g>
           {{- if .Data.Flow.Solar.Known }}
-          <text x="67" y="88" text-anchor="middle" class="flow-edge__label" data-edge-label="solar">{{ .Data.Flow.Solar.Label }}</text>
+          <text x="95" y="108" text-anchor="middle" class="flow-edge__label" data-edge-label="solar">{{ .Data.Flow.Solar.Label }}</text>
           {{- end }}
 
           <g class="flow-node flow-node--load">
-            <rect x="276" y="22" width="110" height="48" rx="8"></rect>
-            <text x="331" y="51" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.home" }}</text>
+            <rect x="370" y="20" width="150" height="52" rx="8"></rect>
+            <text x="445" y="51" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.home" }}</text>
           </g>
           {{- if .Data.Flow.Home.Known }}
-          <text x="331" y="88" text-anchor="middle" class="flow-edge__label" data-edge-label="home">{{ .Data.Flow.Home.Label }}</text>
+          <text x="445" y="108" text-anchor="middle" class="flow-edge__label" data-edge-label="home">{{ .Data.Flow.Home.Label }}</text>
           {{- end }}
 
           <g class="flow-node flow-node--neutral">
-            <rect x="148" y="90" width="92" height="48" rx="8"></rect>
-            <text x="194" y="119" text-anchor="middle" class="flow-node__title">{{ .L.T "home.flow.inverter" }}</text>
+            <rect x="195" y="140" width="150" height="52" rx="8"></rect>
+            <text x="270" y="171" text-anchor="middle" class="flow-node__title">{{ .L.T "home.flow.inverter" }}</text>
           </g>
 
           <g class="flow-node flow-node--battery">
-            <rect x="266" y="202" width="122" height="46" rx="8"></rect>
-            <text x="327" y="230" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.battery" }}</text>
+            <rect x="370" y="264" width="150" height="52" rx="8"></rect>
+            <text x="445" y="295" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.battery" }}</text>
           </g>
           {{- if .Data.Flow.Batt.Known }}
-          <text x="338" y="190" text-anchor="middle" class="flow-edge__label" data-edge-label="battery">{{ .Data.Flow.Batt.Label }}</text>
+          <text x="450" y="240" text-anchor="middle" class="flow-edge__label" data-edge-label="battery">{{ .Data.Flow.Batt.Label }}</text>
           {{- end }}
 
           <g class="flow-node flow-node--grid">
-            <rect x="12" y="202" width="110" height="46" rx="8"></rect>
-            <text x="67" y="230" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.grid" }}</text>
+            <rect x="20" y="264" width="150" height="52" rx="8"></rect>
+            <text x="95" y="295" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.grid" }}</text>
           </g>
           {{- if .Data.Flow.Grid.Known }}
-          <text x="67" y="190" text-anchor="middle" class="flow-edge__label" data-edge-label="grid">{{ .Data.Flow.Grid.Label }}</text>
+          <text x="95" y="240" text-anchor="middle" class="flow-edge__label" data-edge-label="grid">{{ .Data.Flow.Grid.Label }}</text>
+          {{- end }}
+        </svg>
+        <svg class="flow flow--narrow" viewBox="0 0 280 450" role="img" aria-labelledby="flow-title-narrow flow-desc-narrow">
+          <title id="flow-title-narrow">{{ .Data.Flow.Title }}</title>
+          <desc id="flow-desc-narrow">{{ .Data.Flow.Alt }}</desc>
+          <defs>
+            <marker id="flow-arrow-solar-narrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--solar"></path></marker>
+            <marker id="flow-arrow-battery-narrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--battery"></path></marker>
+            <marker id="flow-arrow-grid-narrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--grid"></path></marker>
+            <marker id="flow-arrow-load-narrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="flow-arrow flow-arrow--load"></path></marker>
+          </defs>
+
+          {{- if .Data.Flow.Solar.Known }}
+          <path class="{{ flowClass .Data.Flow.Solar }} flow-edge--solar" data-edge="solar" d="M140 58 L140 136" stroke-width="{{ if .Data.Flow.Solar.Active }}{{ .Data.Flow.Solar.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-solar-narrow)"></path>
+          {{- end }}
+          {{- if .Data.Flow.Home.Known }}
+          <path class="{{ flowClass .Data.Flow.Home }} flow-edge--load" data-edge="home" d="M140 192 L140 286" stroke-width="{{ if .Data.Flow.Home.Active }}{{ .Data.Flow.Home.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-load-narrow)"></path>
+          {{- end }}
+          {{- if .Data.Flow.Batt.Known }}
+          <path class="flow-edge flow-edge--battery{{ if and .Data.Flow.Batt.Active (not .Data.Flow.Batt.Reverse) }} flow-edge--active flow-edge--{{ .Data.Flow.Batt.Rate }}{{ end }}" data-edge="battery-charge" d="M70 192 C 8 240, 8 330, 58 386" stroke-width="{{ if and .Data.Flow.Batt.Active (not .Data.Flow.Batt.Reverse) }}{{ .Data.Flow.Batt.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-battery-narrow)"></path>
+          <path class="flow-edge flow-edge--battery{{ if and .Data.Flow.Batt.Active .Data.Flow.Batt.Reverse }} flow-edge--active flow-edge--{{ .Data.Flow.Batt.Rate }}{{ end }}" data-edge="battery-discharge" d="M64 380 C 18 330, 18 240, 82 190" stroke-width="{{ if and .Data.Flow.Batt.Active .Data.Flow.Batt.Reverse }}{{ .Data.Flow.Batt.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-battery-narrow)"></path>
+          {{- end }}
+          {{- if .Data.Flow.Grid.Known }}
+          <path class="{{ flowClass .Data.Flow.Grid }} flow-edge--grid" data-edge="grid" d="M210 192 C 272 240, 272 330, 222 386" stroke-width="{{ if .Data.Flow.Grid.Active }}{{ .Data.Flow.Grid.Width }}{{ else }}0{{ end }}" marker-end="url(#flow-arrow-grid-narrow)"></path>
+          {{- end }}
+
+          <g class="flow-node flow-node--solar">
+            <rect x="40" y="10" width="200" height="48" rx="8"></rect>
+            <text x="140" y="39" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.solar" }}</text>
+          </g>
+          {{- if .Data.Flow.Solar.Known }}
+          <text x="150" y="102" text-anchor="start" class="flow-edge__label" data-edge-label="solar">{{ .Data.Flow.Solar.Label }}</text>
+          {{- end }}
+
+          <g class="flow-node flow-node--neutral">
+            <rect x="40" y="140" width="200" height="48" rx="8"></rect>
+            <text x="140" y="169" text-anchor="middle" class="flow-node__title">{{ .L.T "home.flow.inverter" }}</text>
+          </g>
+
+          <g class="flow-node flow-node--load">
+            <rect x="40" y="290" width="200" height="48" rx="8"></rect>
+            <text x="140" y="319" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.home" }}</text>
+          </g>
+          {{- if .Data.Flow.Home.Known }}
+          <text x="150" y="244" text-anchor="start" class="flow-edge__label" data-edge-label="home">{{ .Data.Flow.Home.Label }}</text>
+          {{- end }}
+
+          <g class="flow-node flow-node--battery">
+            <rect x="10" y="390" width="125" height="48" rx="8"></rect>
+            <text x="72" y="419" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.battery" }}</text>
+          </g>
+          {{- if .Data.Flow.Batt.Known }}
+          <text x="95" y="360" text-anchor="middle" class="flow-edge__label" data-edge-label="battery">{{ .Data.Flow.Batt.Label }}</text>
+          {{- end }}
+
+          <g class="flow-node flow-node--grid">
+            <rect x="145" y="390" width="125" height="48" rx="8"></rect>
+            <text x="207" y="419" text-anchor="middle" class="flow-node__title">{{ .L.T "home.card.grid" }}</text>
+          </g>
+          {{- if .Data.Flow.Grid.Known }}
+          <text x="200" y="360" text-anchor="middle" class="flow-edge__label" data-edge-label="grid">{{ .Data.Flow.Grid.Label }}</text>
           {{- end }}
         </svg>
       </figure>

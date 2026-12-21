@@ -44,12 +44,21 @@
   gap: var(--space-3);
 }
 .flow-figure {
-  margin: 0;
+  width: 100%;
+  margin: 0 auto;
+  max-width: 40rem;
 }
 .flow {
   width: 100%;
   height: auto;
   display: block;
+  margin: 0 auto;
+}
+.flow--wide {
+  display: none;
+}
+.flow--narrow {
+  max-width: 24rem;
 }
 .flow-node rect {
   fill: var(--surface-2);
@@ -58,7 +67,7 @@
 }
 .flow-node__title {
   fill: var(--text);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .flow-node--solar rect {
@@ -111,6 +120,9 @@
   opacity: 1;
   animation: flow-dash 2.4s linear infinite;
 }
+.flow-edge[stroke-width="0"] {
+  marker-end: none;
+}
 .flow-edge--slow {
   animation-duration: 2.4s;
 }
@@ -127,7 +139,7 @@
 }
 .flow-edge__label {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .flow-arrow--solar {
   fill: var(--solar-fill);
@@ -140,6 +152,16 @@
 }
 .flow-arrow--load {
   fill: var(--load-fill);
+}
+
+@media (min-width: 56rem) {
+  .flow--wide {
+    display: block;
+    max-width: 40rem;
+  }
+  .flow--narrow {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

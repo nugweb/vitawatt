@@ -207,8 +207,15 @@ func TestSetupRedirectTokenFlowAndInsecureBanner(t *testing.T) {
 		t.Fatalf("account page = %d body=%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "admin") || !strings.Contains(body, "not using HTTPS") {
-		t.Errorf("account page missing content or insecure banner: %s", body)
+	if !strings.Contains(body, `<html lang="id"`) || !strings.Contains(body, "admin") || !strings.Contains(body, "tidak memakai HTTPS") {
+		t.Errorf("account page missing Indonesian content or insecure banner: %s", body)
+	}
+	if raw, ok, err := h.db.GetSetting(context.Background(), "instance_timezone"); err != nil || !ok || raw != "Asia/Jakarta" {
+		t.Errorf("instance_timezone setting = %q, %v, %v; want Asia/Jakarta", raw, ok, err)
+	}
+	ansiReq := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.test/login", nil)
+	if p := h.router.web.r.NewPage(ansiReq, time.UTC, ""); p.L.Loc.String() != "Asia/Jakarta" {
+		t.Errorf("anonymous page time zone = %s, want instance zone Asia/Jakarta", p.L.Loc.String())
 	}
 
 	// The token is single use and setup cannot run again.

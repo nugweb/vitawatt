@@ -176,7 +176,7 @@ func (w *Web) wizardView(r *http.Request, user auth.User, step int) wizardView {
 func (w *Web) renderWizard(wr http.ResponseWriter, r *http.Request, user auth.User, status int, v wizardView) {
 	p := w.r.NewPage(r, w.opts.Location, "wizard.title")
 	p.Current = "wizard"
-	p.Nav = w.navItems(p.L, "wizard")
+	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}
