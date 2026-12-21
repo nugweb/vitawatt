@@ -6,17 +6,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/bus"
-	"github.com/OWNER/vitawatt/internal/config"
-	"github.com/OWNER/vitawatt/internal/device"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/driver/antble"
-	"github.com/OWNER/vitawatt/internal/driver/pi30"
-	"github.com/OWNER/vitawatt/internal/driver/simulator"
-	"github.com/OWNER/vitawatt/internal/events"
-	"github.com/OWNER/vitawatt/internal/history"
-	"github.com/OWNER/vitawatt/internal/status"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/bus"
+	"github.com/nugweb/vitawatt/internal/config"
+	"github.com/nugweb/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/driver/antble"
+	"github.com/nugweb/vitawatt/internal/driver/pi30"
+	"github.com/nugweb/vitawatt/internal/driver/simulator"
+	"github.com/nugweb/vitawatt/internal/events"
+	"github.com/nugweb/vitawatt/internal/history"
+	"github.com/nugweb/vitawatt/internal/status"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // startCollector runs the simulator in demo mode and the configured real

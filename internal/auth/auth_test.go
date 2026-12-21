@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 func newService(t *testing.T, sleep func(context.Context, time.Duration) bool) (*auth.Service, *store.DB) {

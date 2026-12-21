@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/chart"
+	"github.com/nugweb/vitawatt/internal/chart"
 )
 
 func TestChartSplitsAtMissingDataGap(t *testing.T) {

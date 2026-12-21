@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/telegram"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/telegram"
 )
 
 func TestTelegramSettingsPairPrefsDailyAndRevoke(t *testing.T) {

@@ -5,10 +5,10 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/device"
-	"github.com/OWNER/vitawatt/internal/settings"
-	"github.com/OWNER/vitawatt/internal/status"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/settings"
+	"github.com/nugweb/vitawatt/internal/status"
 )
 
 // Options configures the web layer.

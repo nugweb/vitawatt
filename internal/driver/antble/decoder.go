@@ -7,7 +7,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // ErrShortFrame is returned when a frame is too small to decode.

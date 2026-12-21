@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/events"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/events"
 )
 
 type eventLevelOption struct {

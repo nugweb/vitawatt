@@ -7,7 +7,7 @@ VitaWatt is one static binary. Docker is the main way to run it; a native binary
 The repository ships an example `compose.yaml` and `.env.example`.
 
 ```bash
-git clone https://github.com/OWNER/vitawatt.git
+git clone https://github.com/nugweb/vitawatt.git
 cd vitawatt
 mkdir -p data
 sudo chown -R 65532:65532 data
@@ -15,7 +15,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-The container runs as UID/GID 65532 with a read-only root filesystem, all Linux capabilities dropped, and no-new-privileges. Only `./data` is writable, and the published port binds to `127.0.0.1:31101` by default.
+The container runs as UID/GID 65532 by default (override with `VITAWATT_UID` and `VITAWATT_GID` in `.env`), with a read-only root filesystem, all Linux capabilities dropped, and no-new-privileges. Only `./data` is writable, and the published port binds to `127.0.0.1:31101` by default. Keep `./data` owned by the same UID/GID as the container user.
 
 Check the container and read the one-time setup token:
 
@@ -43,7 +43,7 @@ Build the image yourself with `docker build -t vitawatt:local .`, or change the 
 Use a 64-bit Raspberry Pi OS (arm64). The published image is multi-arch for `linux/amd64` and `linux/arm64`.
 
 ```bash
-git clone https://github.com/OWNER/vitawatt.git
+git clone https://github.com/nugweb/vitawatt.git
 cd vitawatt
 mkdir -p data
 sudo chown -R 65532:65532 data
@@ -51,11 +51,11 @@ cp .env.example .env
 docker compose -f compose.rpi.example.yaml up -d
 ```
 
-`compose.rpi.example.yaml` pins `platform: linux/arm64`, uses `ghcr.io/OWNER/vitawatt:latest` (replace the owner with the published image owner), and sets the default time zone to `Asia/Jakarta` with JSON logs. The example mounts the host D-Bus socket for Bluetooth BMS access and `/dev` with a device cgroup rule for ttyUSB serial adapters. Without those devices the container still starts and reports that no data is arriving.
+`compose.rpi.example.yaml` pins `platform: linux/arm64`, uses `ghcr.io/nugweb/vitawatt:latest`, and sets the default time zone to `Asia/Jakarta` with JSON logs. The example mounts the host D-Bus socket for Bluetooth BMS access. Serial access is opt-in through `devices:` in the compose file, so the container starts without an adapter and reports that no data is arriving.
 
-For Bluetooth, make sure the BlueZ service is running on the host and the service socket exists at `/run/dbus/system_bus_socket`. The container needs read and write access to that socket; on many systems the socket is world-accessible, otherwise adjust permissions or group access on the host.
+For Bluetooth, make sure the BlueZ service is running on the host and the service socket exists at `/run/dbus/system_bus_socket`. The container needs read and write access to that socket; on many systems the socket is world-accessible, otherwise adjust permissions or group access on the host. BLE access through D-Bus depends on the permissions of the container user on the host: on many distributions use your desktop user's UID or an account in the `bluetooth` group by setting `VITAWATT_UID` and `VITAWATT_GID` in `.env`, and keep `./data` owned by that UID/GID.
 
-For serial, connect the USB-to-RS232 adapter and check that it appears under `/dev/ttyUSB*` or `/dev/serial/by-id/`. If your adapter uses a different major number, extend `device_cgroup_rules` accordingly.
+For serial, connect the USB-to-RS232 adapter and check that it appears under `/dev/ttyUSB*` or `/dev/serial/by-id/`. Serial access is opt-in: uncomment the `devices:` line in `compose.yaml` (or `compose.rpi.example.yaml`) with the actual path, for example `/dev/ttyUSB0:/dev/ttyUSB0`. The container fails to start if the listed device is not present, so enable it only after the adapter is plugged in. The container user also needs permission to read and write the device node on the host.
 
 ## Reverse proxy
 

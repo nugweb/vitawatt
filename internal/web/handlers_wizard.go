@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/device"
-	"github.com/OWNER/vitawatt/internal/driver/antble"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/driver/antble"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 type wizardStepLink struct {

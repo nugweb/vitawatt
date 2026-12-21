@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // RateLimitOptions configures the progressive login delay.

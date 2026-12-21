@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // Roles.

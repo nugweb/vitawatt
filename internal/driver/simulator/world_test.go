@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 func testWorld(t *testing.T, start time.Time, opt Options) *World {

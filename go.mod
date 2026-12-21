@@ -1,4 +1,4 @@
-module github.com/OWNER/vitawatt
+module github.com/nugweb/vitawatt
 
 go 1.27.5
 

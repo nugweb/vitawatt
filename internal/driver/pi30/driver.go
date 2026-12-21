@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/metric"
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 const (

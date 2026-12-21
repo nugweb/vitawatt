@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/store"
-	"github.com/OWNER/vitawatt/internal/web/middleware"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/web/middleware"
 )
 
 type webHarness struct {

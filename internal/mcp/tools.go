@@ -12,12 +12,12 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/OWNER/vitawatt/internal/events"
-	"github.com/OWNER/vitawatt/internal/history"
-	"github.com/OWNER/vitawatt/internal/i18n"
-	"github.com/OWNER/vitawatt/internal/metric"
-	"github.com/OWNER/vitawatt/internal/status"
-	"github.com/OWNER/vitawatt/internal/version"
+	"github.com/nugweb/vitawatt/internal/events"
+	"github.com/nugweb/vitawatt/internal/history"
+	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/status"
+	"github.com/nugweb/vitawatt/internal/version"
 )
 
 const maxDailyRangeDays = 366

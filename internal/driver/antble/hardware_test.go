@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // TestHardwareRead talks to a real ANT BMS over BlueZ. Run manually with the

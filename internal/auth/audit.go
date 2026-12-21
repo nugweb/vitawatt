@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // Audit entries record security-relevant events with the effective client IP

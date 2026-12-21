@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 func TestBackupCommandWritesRestorableSnapshot(t *testing.T) {

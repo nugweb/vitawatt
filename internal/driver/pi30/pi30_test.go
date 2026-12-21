@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/driver/simulator"
-	"github.com/OWNER/vitawatt/internal/driver/simulator/pi30serial"
-	"github.com/OWNER/vitawatt/internal/metric"
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/driver/simulator"
+	"github.com/nugweb/vitawatt/internal/driver/simulator/pi30serial"
+	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 func fixture(t *testing.T, name string) string {

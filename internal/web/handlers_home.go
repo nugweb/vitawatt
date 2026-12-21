@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/i18n"
-	"github.com/OWNER/vitawatt/internal/metric"
-	"github.com/OWNER/vitawatt/internal/status"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/status"
 )
 
 type cardView struct {

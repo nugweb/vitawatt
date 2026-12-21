@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/device"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/driver/pi30"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/driver/pi30"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // DeviceProber adapts the read-only serial probe to the wizard interface.

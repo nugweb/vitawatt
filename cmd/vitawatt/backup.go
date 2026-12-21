@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/OWNER/vitawatt/internal/config"
-	"github.com/OWNER/vitawatt/internal/history"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/config"
+	"github.com/nugweb/vitawatt/internal/history"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 func init() {

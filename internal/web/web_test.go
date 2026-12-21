@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/i18n"
 )
 
 func newTestRouter(t *testing.T, dev bool) *Router {

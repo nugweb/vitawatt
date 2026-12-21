@@ -1,9 +1,12 @@
 # Example VitaWatt stack. Copy .env.example to .env and adjust it before use.
 # For a first look at the demo/simulator, set VITAWATT_DEMO=true in .env.
 #
-# The container runs as UID/GID 65532 with a read-only root filesystem and no
-# Linux capabilities. The data directory is bind-mounted from ./data; create it
-# with permissions for the container user first, for example:
+# The container runs as UID/GID 65532 by default with a read-only root
+# filesystem and no Linux capabilities. Override VITAWATT_UID and VITAWATT_GID
+# in .env if needed. BLE access through the host D-Bus socket depends on that
+# user's permissions on the host; on many distributions use your desktop user's
+# UID or an account in the bluetooth group. The data directory is bind-mounted
+# from ./data; create it owned by the same UID/GID first, for example:
 #   mkdir -p data && sudo chown -R 65532:65532 data
 #
 # The published port binds to 127.0.0.1 only. To reach it from the LAN, put a
@@ -25,7 +28,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    user: "65532:65532"
+    # BLE access through D-Bus depends on this user's host permissions; on many
+    # distributions use your desktop user's UID or an account in the bluetooth
+    # group. Keep ./data owned by the same UID/GID.
+    user: "${VITAWATT_UID:-65532}:${VITAWATT_GID:-65532}"
     ports:
       # Change only the left side if the host port is already in use.
       - "127.0.0.1:${VITAWATT_PORT:-31101}:8080"
@@ -45,13 +51,11 @@ services:
       - ./data:/data
       # BLE uses the host's system D-Bus socket, never privileged mode.
       - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
-      # Serial access: allow ttyUSB (major 188) through the device cgroup and
-      # mount /dev. Do not use `devices:` here: it makes the container fail to
-      # start when no serial adapter is plugged in. The app reports missing
-      # devices instead of crashing.
-      - /dev:/dev
-    device_cgroup_rules:
-      - "c 188:* rwm"
+    # Serial access is opt-in. Plug in the USB-to-serial adapter first, then
+    # uncomment the line below with the actual device path (for example
+    # /dev/ttyUSB0). The container fails to start when the listed device is not
+    # present, so enable it only after the adapter is connected.
+    # devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]
     # Optional secrets example (Docker Compose secrets):
     # secrets:
     #   - telegram_token

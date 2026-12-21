@@ -14,12 +14,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/device"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/driver/pi30"
-	"github.com/OWNER/vitawatt/internal/events"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/driver/pi30"
+	"github.com/nugweb/vitawatt/internal/events"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 const (

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 func TestAdminResetTokenCommand(t *testing.T) {

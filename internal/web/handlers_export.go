@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/export"
-	"github.com/OWNER/vitawatt/internal/history"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/export"
+	"github.com/nugweb/vitawatt/internal/history"
 )
 
 const exportDateLayout = "2006-01-02"

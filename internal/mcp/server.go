@@ -12,12 +12,12 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/i18n"
-	"github.com/OWNER/vitawatt/internal/status"
-	"github.com/OWNER/vitawatt/internal/store"
-	"github.com/OWNER/vitawatt/internal/version"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/status"
+	"github.com/nugweb/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/version"
 )
 
 // DefaultRateLimit is the per-token request budget per minute.

@@ -7,9 +7,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/history"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/history"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 type batteryCellView struct {

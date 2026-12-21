@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/driver/simulator"
-	"github.com/OWNER/vitawatt/internal/i18n"
-	"github.com/OWNER/vitawatt/internal/metric"
-	"github.com/OWNER/vitawatt/internal/status"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/driver/simulator"
+	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/status"
 )
 
 func simValues(t *testing.T, at time.Time, scenario simulator.Scenario, disconnect bool) (map[metric.ID]float64, []status.Device) {

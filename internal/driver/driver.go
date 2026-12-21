@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // Support says how much a driver has been tested on real hardware.

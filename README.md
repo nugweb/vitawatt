@@ -4,8 +4,8 @@
 
 **Your home solar, explained.**
 
-[![CI](https://github.com/OWNER/vitawatt/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/vitawatt/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/vitawatt)](https://github.com/OWNER/vitawatt/releases)
+[![CI](https://github.com/nugweb/vitawatt/actions/workflows/ci.yml/badge.svg)](https://github.com/nugweb/vitawatt/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nugweb/vitawatt)](https://github.com/nugweb/vitawatt/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 VitaWatt is a self-hosted solar monitor for your home. It runs on a small computer or Raspberry Pi with Docker, reads your inverter and battery locally, and explains the system in plain language in English or Indonesian. There is no cloud account and no telemetry.
@@ -53,7 +53,7 @@ You need a computer with Docker and Docker Compose v2. For real devices, you als
 Clone the repository and start the example stack:
 
 ```bash
-git clone https://github.com/OWNER/vitawatt.git
+git clone https://github.com/nugweb/vitawatt.git
 cd vitawatt
 mkdir -p data
 sudo chown -R 65532:65532 data
@@ -61,7 +61,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-The container runs as UID/GID 65532, so the data directory must be writable by that user. Wait for the container to become healthy, then read the setup token from the log:
+The container runs as UID/GID 65532 by default (override with `VITAWATT_UID` and `VITAWATT_GID` in `.env`), so the data directory must be writable by that user. For Bluetooth, the container user needs permission to use the host D-Bus socket; on many distributions set `VITAWATT_UID` and `VITAWATT_GID` to your desktop user's UID/GID or an account in the `bluetooth` group, and keep `./data` owned by the same IDs. Wait for the container to become healthy, then read the setup token from the log:
 
 ```bash
 docker compose logs vitawatt
@@ -161,8 +161,8 @@ Schema migrations run automatically at startup after a backup is written. If you
 ## Troubleshooting
 
 - **Bluetooth keeps disconnecting.** The `btusb` kernel module can suspend the adapter. Disable autosuspend by adding `options btusb enable_autosuspend=0` to a file under `/etc/modprobe.d/` (for example `btusb.conf`), then reboot. Keep the host within range and avoid USB hubs with weak power.
-- **Serial port is missing.** Check `ls -l /dev/serial/by-id/` and `ls /dev/ttyUSB*` on the host, and `dmesg | tail` after plugging the adapter in. The example compose mounts `/dev` and allows ttyUSB devices through the device cgroup; a different adapter may need its own rule.
-- **Device permission errors.** Check `ls -l` on the serial device and on `/run/dbus/system_bus_socket`. Grant access with a udev rule or the host permissions your system uses. The container runs as UID 65532 and cannot use root-only device nodes.
+- **Serial port is missing.** Check `ls -l /dev/serial/by-id/` and `ls /dev/ttyUSB*` on the host, and `dmesg | tail` after plugging the adapter in. Serial access is opt-in: plug in the adapter, then uncomment `devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]` in `compose.yaml` (use the actual path). The container fails to start if the listed device is absent, so enable it only after the adapter is connected.
+- **Device permission errors.** Check `ls -l` on the serial device and on `/run/dbus/system_bus_socket`. Grant access with a udev rule or the host permissions your system uses. The container runs as UID/GID 65532 by default (set `VITAWATT_UID` and `VITAWATT_GID` in `.env` to match a host user or group such as `bluetooth` or a serial group) and cannot use root-only device nodes.
 - **Inverter does not answer.** Confirm the cable is in the DB9 port labelled WIFI/GPRS (or RS485 where applicable), use 2400 8N1 for PI30, and run the read-only probe:
 
   ```bash

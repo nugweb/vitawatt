@@ -1,12 +1,13 @@
 # Raspberry Pi example for a 64-bit (linux/arm64) board.
-# Keep ./data owned by UID/GID 65532 before the first start:
+# Keep ./data owned by the container UID/GID before the first start (65532 by
+# default, or set VITAWATT_UID and VITAWATT_GID in .env):
 #   mkdir -p data && sudo chown -R 65532:65532 data
 #
 # The port stays on 127.0.0.1. Put Caddy, nginx, or another reverse proxy with
 # HTTPS on the same host and proxy to http://127.0.0.1:31101.
 services:
   vitawatt:
-    image: ghcr.io/OWNER/vitawatt:latest
+    image: ghcr.io/nugweb/vitawatt:latest
     platform: linux/arm64
     restart: unless-stopped
     read_only: true
@@ -16,7 +17,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    user: "65532:65532"
+    # BLE access through the host D-Bus socket depends on this user's host
+    # permissions. On many distributions use your desktop user's UID or an
+    # account in the bluetooth group; keep ./data owned by the same UID/GID.
+    user: "${VITAWATT_UID:-65532}:${VITAWATT_GID:-65532}"
     ports:
       - "127.0.0.1:${VITAWATT_PORT:-31101}:8080"
     environment:
@@ -31,9 +35,11 @@ services:
     volumes:
       - ./data:/data
       - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
-      - /dev:/dev
-    device_cgroup_rules:
-      - "c 188:* rwm"
+    # Serial access is opt-in. Plug in the USB-to-serial adapter first, then
+    # uncomment the line below with the actual device path. The container fails
+    # to start if the device is not present, so enable it only after the
+    # adapter is connected.
+    # devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]
     # Reverse proxy labels (Traefik example; adapt to your proxy):
     # labels:
     #   - "traefik.enable=true"

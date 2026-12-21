@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver/pi30"
+	"github.com/nugweb/vitawatt/internal/driver/pi30"
 )
 
 // Modbus read-only function codes. Nothing else may be put on the wire.

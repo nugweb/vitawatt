@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/events"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/events"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 func newEventsHarness(t *testing.T) *webHarness {

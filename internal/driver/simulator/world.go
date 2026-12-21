@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // Scenario names a condition that can be triggered in the simulator.

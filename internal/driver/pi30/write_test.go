@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 type scriptedPort struct {

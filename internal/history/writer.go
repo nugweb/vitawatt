@@ -7,10 +7,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/bus"
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/metric"
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/bus"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // WriterOptions tunes the sample writer. Zero values take sensible defaults.

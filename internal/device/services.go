@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver/simulator"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/driver/simulator"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // BLEDevice is one discovered Bluetooth device.

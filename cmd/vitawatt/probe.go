@@ -8,7 +8,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/probe"
+	"github.com/nugweb/vitawatt/internal/probe"
 )
 
 func init() {

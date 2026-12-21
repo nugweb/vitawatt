@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 const selectColumns = `SELECT id, code, level, started_at, ended_at, params, device FROM events`

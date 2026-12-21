@@ -11,8 +11,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/i18n"
-	"github.com/OWNER/vitawatt/internal/web/middleware"
+	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/web/middleware"
 )
 
 //go:embed templates

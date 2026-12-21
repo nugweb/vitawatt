@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // Level is the overall condition of the system.

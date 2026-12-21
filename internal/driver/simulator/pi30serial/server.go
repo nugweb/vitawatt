@@ -10,8 +10,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/OWNER/vitawatt/internal/driver/simulator"
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/driver/simulator"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 // Options configures the serial simulator. Zero values are usable.

@@ -30,6 +30,12 @@ func TestEnvExampleDocumentsEveryConfigVariable(t *testing.T) {
 		}
 		active[key] = value
 	}
+	// Compose-only variables are substituted by Docker Compose, not read by
+	// the app, so they have no *_FILE variant and are not in Vars.
+	composeOnly := map[string]bool{
+		"VITAWATT_UID": true,
+		"VITAWATT_GID": true,
+	}
 	known := map[string]Var{}
 	for _, v := range Vars {
 		known[v.Name] = v
@@ -40,9 +46,20 @@ func TestEnvExampleDocumentsEveryConfigVariable(t *testing.T) {
 			t.Errorf(".env.example does not document %s_FILE", v.Name)
 		}
 	}
+	for key := range composeOnly {
+		if _, ok := active[key]; !ok {
+			t.Errorf(".env.example is missing compose variable %s", key)
+		}
+	}
 	for key, value := range active {
 		v, ok := known[key]
 		if !ok {
+			if composeOnly[key] {
+				if strings.TrimSpace(value) == "" {
+					t.Errorf("compose variable %s must have a sample value", key)
+				}
+				continue
+			}
 			t.Errorf(".env.example has unknown variable %s", key)
 			continue
 		}

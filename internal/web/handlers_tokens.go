@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/mcp"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/mcp"
 )
 
 type mcpTokenView struct {

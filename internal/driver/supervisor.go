@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/bus"
-	"github.com/OWNER/vitawatt/internal/clock"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/bus"
+	"github.com/nugweb/vitawatt/internal/clock"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // Options tunes a Supervisor. Zero values take the defaults noted below.

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/device"
-	"github.com/OWNER/vitawatt/internal/i18n"
-	"github.com/OWNER/vitawatt/internal/settings"
-	"github.com/OWNER/vitawatt/internal/web/middleware"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/settings"
+	"github.com/nugweb/vitawatt/internal/web/middleware"
 )
 
 // Policy re-exports route authorization policies for callers such as cmd.

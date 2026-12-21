@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/web/middleware"
+	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/web/middleware"
 )
 
 func csrfTokenForTest(cookie *http.Cookie) string {

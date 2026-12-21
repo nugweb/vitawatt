@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 func openClient(t *testing.T, s *Server) *os.File {

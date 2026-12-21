@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // Setting keys for the tunable event thresholds. They are read on every

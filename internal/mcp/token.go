@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/nugweb/vitawatt/internal/store"
 )
 
 // Token errors. HTTP handlers map all authentication failures to 401.

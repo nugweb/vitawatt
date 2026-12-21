@@ -3,7 +3,7 @@ package simulator
 import (
 	"fmt"
 
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // PI30Response answers one PI30 query from the world's current state. The

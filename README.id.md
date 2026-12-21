@@ -4,8 +4,8 @@
 
 **Listrik surya rumah Anda, dijelaskan.**
 
-[![CI](https://github.com/OWNER/vitawatt/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/vitawatt/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/vitawatt)](https://github.com/OWNER/vitawatt/releases)
+[![CI](https://github.com/nugweb/vitawatt/actions/workflows/ci.yml/badge.svg)](https://github.com/nugweb/vitawatt/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nugweb/vitawatt)](https://github.com/nugweb/vitawatt/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 VitaWatt adalah monitor surya rumah yang dipasang sendiri. Aplikasi ini berjalan di komputer kecil atau Raspberry Pi dengan Docker, membaca inverter dan baterai Anda secara lokal, lalu menjelaskan kondisi sistem dengan bahasa sehari-hari dalam Inggris atau Indonesia. Tidak ada akun cloud dan tidak ada telemetri.
@@ -53,7 +53,7 @@ Anda perlu komputer dengan Docker dan Docker Compose v2. Untuk perangkat asli, s
 Salin repositori lalu jalankan contoh stack:
 
 ```bash
-git clone https://github.com/OWNER/vitawatt.git
+git clone https://github.com/nugweb/vitawatt.git
 cd vitawatt
 mkdir -p data
 sudo chown -R 65532:65532 data
@@ -61,7 +61,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Container berjalan sebagai UID/GID 65532, jadi folder data harus bisa ditulis oleh user tersebut. Tunggu sampai container sehat, lalu ambil token setup dari log:
+Container berjalan sebagai UID/GID 65532 secara bawaan (ubah lewat `VITAWATT_UID` dan `VITAWATT_GID` di `.env`), jadi folder data harus bisa ditulis oleh user tersebut. Untuk Bluetooth, user container perlu izin memakai socket D-Bus host; di banyak distro atur `VITAWATT_UID` dan `VITAWATT_GID` ke UID/GID pengguna desktop Anda atau akun anggota grup `bluetooth`, lalu pastikan `./data` dimiliki ID yang sama. Tunggu sampai container sehat, lalu ambil token setup dari log:
 
 ```bash
 docker compose logs vitawatt
@@ -161,8 +161,8 @@ Migrasi skema berjalan otomatis saat start setelah menulis backup. Bila memakai 
 ## Pemecahan masalah
 
 - **Bluetooth sering putus.** Modul kernel `btusb` bisa menidurkan adapter. Matikan autosuspend dengan menambahkan `options btusb enable_autosuspend=0` ke file di `/etc/modprobe.d/` (misalnya `btusb.conf`), lalu reboot. Jaga jarak dan hindari hub USB bertenaga lemah.
-- **Port serial tidak muncul.** Periksa `ls -l /dev/serial/by-id/` dan `ls /dev/ttyUSB*` di host, lalu `dmesg | tail` setelah adapter dicolokkan. Contoh compose memasang `/dev` dan mengizinkan perangkat ttyUSB lewat device cgroup; adapter lain mungkin perlu aturan sendiri.
-- **Izin perangkat bermasalah.** Periksa `ls -l` pada perangkat serial dan `/run/dbus/system_bus_socket`. Beri akses lewat aturan udev atau izin host yang dipakai sistem Anda. Container berjalan sebagai UID 65532 dan tidak bisa memakai node perangkat milik root saja.
+- **Port serial tidak muncul.** Periksa `ls -l /dev/serial/by-id/` dan `ls /dev/ttyUSB*` di host, lalu `dmesg | tail` setelah adapter dicolokkan. Akses serial bersifat opt-in: colokkan adapter, lalu buka komentar `devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]` di `compose.yaml` (pakai path yang sebenarnya). Container gagal start bila perangkat yang tercantum tidak ada, jadi aktifkan hanya setelah adapter terpasang.
+- **Izin perangkat bermasalah.** Periksa `ls -l` pada perangkat serial dan `/run/dbus/system_bus_socket`. Beri akses lewat aturan udev atau izin host yang dipakai sistem Anda. Container berjalan sebagai UID/GID 65532 secara bawaan (atur `VITAWATT_UID` dan `VITAWATT_GID` di `.env` agar cocok dengan user atau grup host seperti `bluetooth` atau grup serial) dan tidak bisa memakai node perangkat milik root saja.
 - **Inverter tidak menjawab.** Pastikan kabel ada di port DB9 berlabel WIFI/GPRS (atau RS485 bila ada), pakai 2400 8N1 untuk PI30, lalu jalankan probe read-only:
 
   ```bash

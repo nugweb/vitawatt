@@ -63,16 +63,16 @@ bash scripts/check-docs-links.sh
 
 ## Changing the Go module path
 
-The repository currently uses the placeholder module path `github.com/OWNER/vitawatt`. If you fork it under a real owner, replace the placeholder in one command from the repository root:
+The repository uses the module path `github.com/nugweb/vitawatt`. If you fork it under your own GitHub account, replace the module path in one command from the repository root:
 
 ```bash
-export GH_OWNER=your-github-name
-go mod edit -module "github.com/${GH_OWNER}/vitawatt" && \
-  grep -rIl 'github.com/OWNER/vitawatt' --exclude-dir=.git --exclude-dir=tmp --exclude-dir=data . | \
-  xargs sed -i "s#github.com/OWNER/vitawatt#github.com/${GH_OWNER}/vitawatt#g"
+export GH_ACCOUNT=your-github-name
+go mod edit -module "github.com/${GH_ACCOUNT}/vitawatt" && \
+  grep -rIl 'github.com/nugweb/vitawatt' --exclude-dir=.git --exclude-dir=tmp --exclude-dir=data . | \
+  xargs sed -i "s#github.com/nugweb/vitawatt#github.com/${GH_ACCOUNT}/vitawatt#g"
 ```
 
-Set `GH_OWNER` to your GitHub account before running the command. Also update the `ARG MODULE` default in `Dockerfile`, the image names in `compose.rpi.example.yaml` and the README badges. The build does not depend on the module path at runtime.
+Set `GH_ACCOUNT` to your GitHub account before running the command. Also update the `ARG MODULE` default in `Dockerfile`, the image names in `compose.rpi.example.yaml` and the README badges to your account. The build does not depend on the module path at runtime.
 
 ## Adding translations
 

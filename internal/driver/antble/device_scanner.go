@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/device"
+	"github.com/nugweb/vitawatt/internal/device"
 )
 
 // DeviceScanner adapts the BLE scanner to the wizard's device.BLEScanner

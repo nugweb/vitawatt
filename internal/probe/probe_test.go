@@ -13,9 +13,9 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/OWNER/vitawatt/internal/driver/pi30"
-	"github.com/OWNER/vitawatt/internal/driver/simulator"
-	"github.com/OWNER/vitawatt/internal/driver/simulator/pi30serial"
+	"github.com/nugweb/vitawatt/internal/driver/pi30"
+	"github.com/nugweb/vitawatt/internal/driver/simulator"
+	"github.com/nugweb/vitawatt/internal/driver/simulator/pi30serial"
 )
 
 func TestProbePI30SimulatorAndRawLog(t *testing.T) {

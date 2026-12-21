@@ -54,6 +54,8 @@ The example Compose files also use variables that are substituted by Docker Comp
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITAWATT_PORT` | `31101` | Host port published on `127.0.0.1` |
+| `VITAWATT_UID` | `65532` | UID the container runs as; BLE access through D-Bus depends on this user's host permissions |
+| `VITAWATT_GID` | `65532` | GID the container runs as; the data directory must be owned by the same IDs |
 | `VITAWATT_VERSION` | `dev` | Build argument recorded in the binary version |
 | `VITAWATT_COMMIT` | `unknown` | Build argument recorded in the binary version |
 

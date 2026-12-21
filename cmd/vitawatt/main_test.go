@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OWNER/vitawatt/internal/config"
+	"github.com/nugweb/vitawatt/internal/config"
 )
 
 func testRouter(t *testing.T) http.Handler {

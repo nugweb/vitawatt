@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver"
-	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/driver"
+	"github.com/nugweb/vitawatt/internal/metric"
 )
 
 // Transport is one connected BLE link to a device. Write sends a GATT write

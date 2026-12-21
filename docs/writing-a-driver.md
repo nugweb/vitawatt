@@ -51,8 +51,8 @@ package example
 import (
     "context"
 
-    "github.com/OWNER/vitawatt/internal/driver"
-    "github.com/OWNER/vitawatt/internal/metric"
+    "github.com/nugweb/vitawatt/internal/driver"
+    "github.com/nugweb/vitawatt/internal/metric"
 )
 
 type Driver struct{}

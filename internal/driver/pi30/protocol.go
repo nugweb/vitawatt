@@ -8,7 +8,7 @@ import (
 
 	bugserial "go.bug.st/serial"
 
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 // ReadCommands is the complete whitelist of commands this driver and the

@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/driver/pi30"
-	"github.com/OWNER/vitawatt/internal/pi30frame"
+	"github.com/nugweb/vitawatt/internal/driver/pi30"
+	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
 
 // ErrPortOpen means the port could not be opened at all.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OWNER/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/auth"
 )
 
 // ClientIP returns the effective client address without its port. The proxy
