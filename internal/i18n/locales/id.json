@@ -501,6 +501,7 @@
   "wizard.telegram.intro": "Notifikasi Telegram opsional dan hanya bekerja dengan token bot dari environment.",
   "wizard.telegram.chat_id_hint": "Cara mencari chat ID: kirim pesan ke bot Anda, lalu buka URL API getUpdates untuk bot itu. Pairing tersedia setelah dukungan Telegram diaktifkan.",
   "wizard.error.scan_failed": "Pemindaian perangkat Bluetooth gagal. Periksa adapter Bluetooth lalu coba lagi.",
+  "wizard.error.scanner_unavailable": "Pemindai Bluetooth tidak tersedia. Pastikan BlueZ berjalan dan container bisa mengakses D-Bus sistem. Di Docker, muat profil AppArmor vitawatt-docker lalu tambahkan apparmor=vitawatt-docker ke security_opt (lihat docs/install.md).",
   "wizard.error.ports_failed": "Daftar port serial gagal dibaca. Periksa akses perangkat lalu coba lagi.",
   "wizard.error.save": "Perangkat gagal disimpan. Periksa nama dan pilihan.",
   "wizard.error.probe": "Probe tidak bisa membuka port. Periksa kabel dan izin akses.",

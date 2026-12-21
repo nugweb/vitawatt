@@ -28,6 +28,14 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # BLE opt-in: Docker's default AppArmor profile (docker-default) blocks
+    # system D-Bus, so Bluetooth scanning fails until a profile is loaded on
+    # the host first:
+    #   sudo apparmor_parser -r -W deploy/apparmor/vitawatt-docker
+    # Then use:
+    #   security_opt: ["no-new-privileges:true", "apparmor=vitawatt-docker"]
+    # The container fails to start if the profile is not loaded. The default
+    # example above keeps running without BLE and needs no host profile.
     # BLE access through D-Bus depends on this user's host permissions; on many
     # distributions use your desktop user's UID or an account in the bluetooth
     # group. Keep ./data owned by the same UID/GID.

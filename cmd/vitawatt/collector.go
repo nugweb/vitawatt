@@ -48,7 +48,7 @@ func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 	added := 0
 	for _, d := range devices {
 		if d.Driver == "ant-ble" && bluezErr != nil {
-			log.Warn("ant-ble device skipped: BlueZ unavailable", "device", d.ID, "err", bluezErr)
+			log.Warn("ant-ble device skipped: BlueZ unavailable"+bleUnavailableHint(bluezErr), "device", d.ID, "err", bluezErr)
 			continue
 		}
 		if d.Driver != "ant-ble" && d.Driver != "pi30" {

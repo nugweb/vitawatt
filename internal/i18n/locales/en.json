@@ -504,6 +504,7 @@
   "wizard.telegram.intro": "Telegram notifications are optional and only work with a bot token from the environment.",
   "wizard.telegram.chat_id_hint": "To find a chat ID: send a message to your bot, then open the getUpdates API URL for that bot. Pairing will be available after Telegram support is enabled.",
   "wizard.error.scan_failed": "Scanning for Bluetooth devices failed. Check the Bluetooth adapter and try again.",
+  "wizard.error.scanner_unavailable": "The Bluetooth scanner is not available. Check that BlueZ is running and that the container can access system D-Bus. In Docker, load the vitawatt-docker AppArmor profile and add apparmor=vitawatt-docker to security_opt (see docs/install.md).",
   "wizard.error.ports_failed": "Listing serial ports failed. Check device access and try again.",
   "wizard.error.save": "The device could not be saved. Check the name and selection.",
   "wizard.error.probe": "The probe could not open the port. Check the cable and permissions.",

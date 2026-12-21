@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -50,6 +51,18 @@ func TestHealthzRejectsOtherMethods(t *testing.T) {
 	testRouter(t).ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/healthz", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("status = %d, want 405", rec.Code)
+	}
+}
+
+func TestBLEUnavailableHintMentionsAppArmor(t *testing.T) {
+	hint := bleUnavailableHint(errors.New("ant-ble: connect to system D-Bus: An AppArmor policy prevents this sender from sending this message"))
+	for _, want := range []string{"AppArmor", "D-Bus", "vitawatt-docker"} {
+		if !strings.Contains(hint, want) {
+			t.Errorf("hint %q does not mention %q", hint, want)
+		}
+	}
+	if got := bleUnavailableHint(errors.New("connection refused")); got != "" {
+		t.Errorf("unrelated error hint = %q, want empty", got)
 	}
 }
 

@@ -365,4 +365,9 @@ func TestScannerAndAdapterForWizard(t *testing.T) {
 	if len(devs) != 2 || devs[0].Name != "ANT BMS" || devs[0].RSSI != -48 || devs[0].Address != "00:00:5E:00:53:01" {
 		t.Fatalf("devices = %+v", devs)
 	}
+
+	broken := &fakeBackend{scanErr: errors.New("ant-ble: connect to system D-Bus: permission denied")}
+	if _, err := NewDeviceScanner(broken).Scan(context.Background()); !errors.Is(err, device.ErrScannerUnavailable) {
+		t.Errorf("scanner backend error = %v, want ErrScannerUnavailable", err)
+	}
 }

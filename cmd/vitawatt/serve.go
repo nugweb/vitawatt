@@ -109,7 +109,8 @@ func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Servic
 		if backend, berr := antble.NewBlueZ(); berr == nil {
 			services.Scanner = antble.NewDeviceScanner(backend)
 		} else {
-			log.Warn("BLE scanner unavailable", "err", berr)
+			services.Scanner = device.UnavailableScanner{Err: berr}
+			log.Warn("BLE scanner unavailable"+bleUnavailableHint(berr), "err", berr)
 		}
 	}
 	webRouter, err := web.NewRouter(web.Options{
@@ -147,6 +148,13 @@ func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Servic
 		}
 	}
 	return webRouter, nil
+}
+
+func bleUnavailableHint(err error) string {
+	if err == nil || !strings.Contains(err.Error(), "AppArmor") {
+		return ""
+	}
+	return ": AppArmor denied system D-Bus access. Load deploy/apparmor/vitawatt-docker on the host and set security_opt apparmor=vitawatt-docker (see docs/install.md)."
 }
 
 func newLogger(cfg *config.Config, w io.Writer) *slog.Logger {

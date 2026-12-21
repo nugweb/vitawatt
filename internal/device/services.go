@@ -89,11 +89,28 @@ var ErrUnsupportedDriver = errors.New("device: driver is not available yet")
 // ErrNoPort is returned when a serial port cannot be opened.
 var ErrNoPort = errors.New("device: cannot open serial port")
 
+// ErrScannerUnavailable is returned when the Bluetooth scanner cannot run,
+// for example because BlueZ or system D-Bus access is missing or denied.
+var ErrScannerUnavailable = errors.New("device: Bluetooth scanner unavailable")
+
 // EmptyScanner reports no Bluetooth devices found.
 type EmptyScanner struct{}
 
 // Scan implements BLEScanner.
 func (EmptyScanner) Scan(context.Context) ([]BLEDevice, error) { return nil, nil }
+
+// UnavailableScanner reports that Bluetooth scanning cannot run at all.
+type UnavailableScanner struct {
+	Err error
+}
+
+// Scan implements BLEScanner.
+func (s UnavailableScanner) Scan(context.Context) ([]BLEDevice, error) {
+	if s.Err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrScannerUnavailable, s.Err)
+	}
+	return nil, ErrScannerUnavailable
+}
 
 // SimScanner returns one deterministic simulated BMS.
 type SimScanner struct{}

@@ -161,6 +161,13 @@ Migrasi skema berjalan otomatis saat start setelah menulis backup. Bila memakai 
 ## Pemecahan masalah
 
 - **Bluetooth sering putus.** Modul kernel `btusb` bisa menidurkan adapter. Matikan autosuspend dengan menambahkan `options btusb enable_autosuspend=0` ke file di `/etc/modprobe.d/` (misalnya `btusb.conf`), lalu reboot. Jaga jarak dan hindari hub USB bertenaga lemah.
+- **Bluetooth tidak ditemukan di Docker.** Pemindai BLE gagal dengan pesan `An AppArmor policy prevents this sender from sending this message to this recipient` dan menyebut `member="Hello" destination="org.freedesktop.DBus"`, atau wizard melaporkan pemindai tidak tersedia. Container berjalan dengan profil AppArmor bawaan Docker `docker-default` yang memblokir D-Bus sistem meski socket sudah di-mount. Muat profil yang disertakan sebelum menjalankan container:
+
+  ```bash
+  sudo apparmor_parser -r -W deploy/apparmor/vitawatt-docker
+  ```
+
+  Lalu pasang `security_opt: ["no-new-privileges:true", "apparmor=vitawatt-docker"]` pada service di `compose.yaml` (lihat komentar opt-in di sana). Container gagal start bila profil belum dimuat. Agar dimuat otomatis saat boot, salin `deploy/apparmor/vitawatt-docker` ke `/etc/apparmor.d/vitawatt-docker` lalu muat ulang dengan `sudo apparmor_parser -r -W /etc/apparmor.d/vitawatt-docker`; layanan AppArmor memuat profil dari direktori itu saat boot. Alternatifnya pakai unit systemd oneshot yang menjalankan salinan profil di repo dengan `apparmor_parser -r -W`. Contoh stack bawaan tetap berjalan tanpa BLE dan tidak membutuhkan profil ini. Catatan: satu perangkat ANT BMS hanya menerima satu koneksi BLE aktif, jadi putuskan aplikasi HP atau desktop sebelum pairing.
 - **Port serial tidak muncul.** Periksa `ls -l /dev/serial/by-id/` dan `ls /dev/ttyUSB*` di host, lalu `dmesg | tail` setelah adapter dicolokkan. Akses serial bersifat opt-in: colokkan adapter, lalu buka komentar `devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]` di `compose.yaml` (pakai path yang sebenarnya). Container gagal start bila perangkat yang tercantum tidak ada, jadi aktifkan hanya setelah adapter terpasang.
 - **Izin perangkat bermasalah.** Periksa `ls -l` pada perangkat serial dan `/run/dbus/system_bus_socket`. Beri akses lewat aturan udev atau izin host yang dipakai sistem Anda. Container berjalan sebagai UID/GID 65532 secara bawaan (atur `VITAWATT_UID` dan `VITAWATT_GID` di `.env` agar cocok dengan user atau grup host seperti `bluetooth` atau grup serial) dan tidak bisa memakai node perangkat milik root saja.
 - **Inverter tidak menjawab.** Pastikan kabel ada di port DB9 berlabel WIFI/GPRS (atau RS485 bila ada), pakai 2400 8N1 untuk PI30, lalu jalankan probe read-only:

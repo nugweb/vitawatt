@@ -125,4 +125,7 @@ func TestSimulatorServices(t *testing.T) {
 	if list, err := empty.Scanner.Scan(ctx); err != nil || len(list) != 0 {
 		t.Errorf("non-demo scanner = %+v, %v; want empty", list, err)
 	}
+	if _, err := (UnavailableScanner{Err: errors.New("no system D-Bus")}).Scan(ctx); !errors.Is(err, ErrScannerUnavailable) {
+		t.Errorf("unavailable scanner = %v, want ErrScannerUnavailable", err)
+	}
 }

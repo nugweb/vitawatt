@@ -2,6 +2,7 @@ package antble
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/nugweb/vitawatt/internal/device"
@@ -27,7 +28,7 @@ func (s *DeviceScanner) Scan(ctx context.Context) ([]device.BLEDevice, error) {
 	}
 	devs, err := s.Backend.Scan(ctx, timeout)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", device.ErrScannerUnavailable, err)
 	}
 	out := make([]device.BLEDevice, 0, len(devs))
 	for _, d := range devs {

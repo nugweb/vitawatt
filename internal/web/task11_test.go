@@ -216,6 +216,25 @@ func TestWizardEmptyAndErrorStates(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Scanning for Bluetooth devices failed") {
 		t.Errorf("scan error state missing: %d", rec.Code)
 	}
+
+	h3 := newTask11Harness(t, false, nil, func(o *Options) {
+		o.Devices = &device.Services{
+			Scanner: device.UnavailableScanner{Err: os.ErrPermission},
+			Serial:  device.EmptySerialLister{},
+			Prober:  device.UnavailableProber{},
+			Tester:  device.SimTester{},
+		}
+	})
+	h3.setupAdmin()
+	cookie3 := h3.loginCookie("admin", "correct horse battery")
+	rec = h3.request(http.MethodGet, "http://example.test/wizard?step=2", nil, cookie3)
+	body3 := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body3, "The Bluetooth scanner is not available") || !strings.Contains(body3, "AppArmor") || !strings.Contains(body3, "D-Bus") {
+		t.Errorf("scanner unavailable state missing: %d body=%s", rec.Code, body3)
+	}
+	if strings.Contains(body3, "No battery monitors found") {
+		t.Errorf("unavailable scanner must not look like an empty scan: %s", body3)
+	}
 }
 
 func TestHomeWithoutDevicesAsksForWizard(t *testing.T) {

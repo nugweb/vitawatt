@@ -99,7 +99,11 @@ func (w *Web) wizardView(r *http.Request, user auth.User, step int) wizardView {
 	case 2:
 		devs, err := w.opts.Devices.Scanner.Scan(ctx)
 		if err != nil {
-			v.ErrorKey = "wizard.error.scan_failed"
+			if errors.Is(err, device.ErrScannerUnavailable) {
+				v.ErrorKey = "wizard.error.scanner_unavailable"
+			} else {
+				v.ErrorKey = "wizard.error.scan_failed"
+			}
 			break
 		}
 		if len(devs) == 0 {

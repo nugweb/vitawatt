@@ -38,6 +38,26 @@ VITAWATT_DEMO=true docker compose up -d
 
 Build the image yourself with `docker build -t vitawatt:local .`, or change the image tag in `compose.yaml` to a published GHCR image.
 
+### Bluetooth and the AppArmor profile
+
+The example `compose.yaml` and `compose.rpi.example.yaml` mount the host system D-Bus socket for Bluetooth BMS access, but they do not change the container AppArmor profile by default. Docker's built-in `docker-default` profile blocks system D-Bus, so the BLE scanner fails with a message such as `An AppArmor policy prevents this sender from sending this message to this recipient` mentioning `member="Hello" destination="org.freedesktop.DBus"`.
+
+VitaWatt ships `deploy/apparmor/vitawatt-docker`, a copy of the official Moby `docker-default` profile with only minimal system D-Bus rules added for `org.freedesktop.DBus` and `org.bluez` (Apache-2.0, source noted in the file). Load it on the host first:
+
+```bash
+sudo apparmor_parser -r -W deploy/apparmor/vitawatt-docker
+```
+
+Then opt in for the service in `compose.yaml` (or `compose.rpi.example.yaml`) as shown in the comment there:
+
+```yaml
+security_opt: ["no-new-privileges:true", "apparmor=vitawatt-docker"]
+```
+
+The container fails to start if the profile is not loaded. The default example keeps running without BLE and needs neither the profile nor that `security_opt` line. To load the profile automatically at boot, copy it to `/etc/apparmor.d/vitawatt-docker` and run `sudo apparmor_parser -r -W /etc/apparmor.d/vitawatt-docker`; the system AppArmor service loads profiles from `/etc/apparmor.d/` on boot. If you prefer to keep the repository copy in place, use a systemd oneshot unit that runs `apparmor_parser -r -W /path/to/vitawatt/deploy/apparmor/vitawatt-docker` before Docker starts. Check with `sudo aa-status | grep vitawatt-docker` that the profile is loaded.
+
+An ANT BMS accepts only one active BLE connection per device. Disconnect phone or desktop apps before pairing; VitaWatt retries in the background after the other client disconnects.
+
 ## Raspberry Pi
 
 Use a 64-bit Raspberry Pi OS (arm64). The published image is multi-arch for `linux/amd64` and `linux/arm64`.

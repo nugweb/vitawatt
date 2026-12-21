@@ -161,6 +161,13 @@ Schema migrations run automatically at startup after a backup is written. If you
 ## Troubleshooting
 
 - **Bluetooth keeps disconnecting.** The `btusb` kernel module can suspend the adapter. Disable autosuspend by adding `options btusb enable_autosuspend=0` to a file under `/etc/modprobe.d/` (for example `btusb.conf`), then reboot. Keep the host within range and avoid USB hubs with weak power.
+- **Bluetooth is not found in Docker.** The BLE scanner fails with `An AppArmor policy prevents this sender from sending this message to this recipient` and mentions `member="Hello" destination="org.freedesktop.DBus"`, or the wizard reports that the scanner is unavailable. The container runs under Docker's `docker-default` AppArmor profile, which blocks system D-Bus even when the socket is mounted. Load the bundled profile before starting the container:
+
+  ```bash
+  sudo apparmor_parser -r -W deploy/apparmor/vitawatt-docker
+  ```
+
+  Then set `security_opt: ["no-new-privileges:true", "apparmor=vitawatt-docker"]` for the service in `compose.yaml` (see the opt-in comment there). The container fails to start if the profile is not loaded. To load it automatically at boot, copy `deploy/apparmor/vitawatt-docker` to `/etc/apparmor.d/vitawatt-docker` and reload with `sudo apparmor_parser -r -W /etc/apparmor.d/vitawatt-docker`; the AppArmor service loads profiles from that directory on boot. Alternatively use a systemd oneshot unit that runs the repository copy with `apparmor_parser -r -W`. The default example stack runs without BLE and does not need this profile. Note that an ANT BMS accepts only one active BLE connection per device, so disconnect phone or desktop apps before pairing.
 - **Serial port is missing.** Check `ls -l /dev/serial/by-id/` and `ls /dev/ttyUSB*` on the host, and `dmesg | tail` after plugging the adapter in. Serial access is opt-in: plug in the adapter, then uncomment `devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]` in `compose.yaml` (use the actual path). The container fails to start if the listed device is absent, so enable it only after the adapter is connected.
 - **Device permission errors.** Check `ls -l` on the serial device and on `/run/dbus/system_bus_socket`. Grant access with a udev rule or the host permissions your system uses. The container runs as UID/GID 65532 by default (set `VITAWATT_UID` and `VITAWATT_GID` in `.env` to match a host user or group such as `bluetooth` or a serial group) and cannot use root-only device nodes.
 - **Inverter does not answer.** Confirm the cable is in the DB9 port labelled WIFI/GPRS (or RS485 where applicable), use 2400 8N1 for PI30, and run the read-only probe:
