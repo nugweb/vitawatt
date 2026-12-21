@@ -35,7 +35,7 @@
       <form method="post" action="/settings/devices" class="stack">
         <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
         <input type="hidden" name="id" value="{{ .ID }}">
-        {{ template "field" (dict "ID" (printf "name-%s" .ID) "Label" ($.L.T "settings.devices.name") "Type" "text" "Value" .Name) }}
+        {{ template "field" (dict "ID" (printf "name-%s" .ID) "Name" "name" "Label" ($.L.T "settings.devices.name") "Type" "text" "Value" .Name) }}
         <div class="grid grid--2">
           <div class="field">
             <label class="field__label" for="kind-{{ .ID }}">{{ $.L.T "settings.devices.kind" }}</label>
@@ -44,11 +44,11 @@
               <option value="inverter"{{ if eq .Kind "inverter" }} selected{{ end }}>{{ $.L.T "settings.devices.kind_inverter" }}</option>
             </select>
           </div>
-          {{ template "field" (dict "ID" (printf "driver-%s" .ID) "Label" ($.L.T "settings.devices.driver") "Type" "text" "Value" .Driver) }}
+          {{ template "field" (dict "ID" (printf "driver-%s" .ID) "Name" "driver" "Label" ($.L.T "settings.devices.driver") "Type" "text" "Value" .Driver) }}
         </div>
         <div class="grid grid--2">
-          {{ template "field" (dict "ID" (printf "address-%s" .ID) "Label" ($.L.T "settings.devices.address") "Type" "text" "Value" .Address) }}
-          {{ template "field" (dict "ID" (printf "port-%s" .ID) "Label" ($.L.T "settings.devices.port") "Type" "text" "Value" .Port) }}
+          {{ template "field" (dict "ID" (printf "address-%s" .ID) "Name" "address" "Label" ($.L.T "settings.devices.address") "Type" "text" "Value" .Address) }}
+          {{ template "field" (dict "ID" (printf "port-%s" .ID) "Name" "port" "Label" ($.L.T "settings.devices.port") "Type" "text" "Value" .Port) }}
         </div>
         <button class="btn btn--primary" type="submit">{{ $.L.T "settings.devices.save" }}</button>
       </form>
@@ -72,7 +72,7 @@
     <h3>{{ .L.T "settings.devices.add_heading" }}</h3>
     <form method="post" action="/settings/devices" class="stack">
       <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
-      {{ template "field" (dict "ID" "new-device-name" "Label" (.L.T "settings.devices.name") "Hint" (.L.T "settings.devices.name_hint") "Type" "text") }}
+      {{ template "field" (dict "ID" "new-device-name" "Name" "name" "Label" (.L.T "settings.devices.name") "Hint" (.L.T "settings.devices.name_hint") "Type" "text") }}
       <div class="grid grid--2">
         <div class="field">
           <label class="field__label" for="new-device-kind">{{ .L.T "settings.devices.kind" }}</label>
@@ -81,11 +81,11 @@
             <option value="inverter">{{ .L.T "settings.devices.kind_inverter" }}</option>
           </select>
         </div>
-        {{ template "field" (dict "ID" "new-device-driver" "Label" (.L.T "settings.devices.driver") "Type" "text" "Value" "simulator-bms") }}
+        {{ template "field" (dict "ID" "new-device-driver" "Name" "driver" "Label" (.L.T "settings.devices.driver") "Type" "text" "Value" "simulator-bms") }}
       </div>
       <div class="grid grid--2">
-        {{ template "field" (dict "ID" "new-device-address" "Label" (.L.T "settings.devices.address") "Type" "text") }}
-        {{ template "field" (dict "ID" "new-device-port" "Label" (.L.T "settings.devices.port") "Type" "text") }}
+        {{ template "field" (dict "ID" "new-device-address" "Name" "address" "Label" (.L.T "settings.devices.address") "Type" "text") }}
+        {{ template "field" (dict "ID" "new-device-port" "Name" "port" "Label" (.L.T "settings.devices.port") "Type" "text") }}
       </div>
       <p class="field__hint">{{ .L.T "settings.devices.secret_hint" }}</p>
       <button class="btn btn--primary" type="submit">{{ .L.T "settings.devices.add" }}</button>
@@ -98,7 +98,7 @@
     <form method="post" action="/settings/thresholds" class="stack">
       <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       {{- range .Data.Thresholds }}
-      {{ template "field" (dict "ID" (printf "threshold-%s" .Name) "Label" .Label "Hint" .Hint "Type" "text" "Value" .Value) }}
+      {{ template "field" (dict "ID" (printf "threshold-%s" .Name) "Name" .Name "Label" .Label "Hint" .Hint "Type" "text" "Value" .Value) }}
       {{- end }}
       <button class="btn btn--primary" type="submit">{{ .L.T "settings.thresholds.save" }}</button>
     </form>
@@ -118,8 +118,8 @@
         <p class="field__hint">{{ .L.T "settings.general.default_language_hint" }}</p>
         <p class="field__hint">{{ .L.T "settings.general.personal_language_hint" }} <a href="/account#account-preferences-heading">{{ .L.T "settings.general.personal_language_link" }}</a></p>
       </div>
-      {{ template "field" (dict "ID" "retention-days" "Label" (.L.T "settings.general.retention_days") "Hint" (.L.T "settings.general.retention_days_hint") "Type" "text" "Value" .Data.RetentionDays) }}
-      {{ template "field" (dict "ID" "backup-keep" "Label" (.L.T "settings.general.backup_keep") "Hint" (.L.T "settings.general.backup_keep_hint") "Type" "text" "Value" .Data.BackupKeep) }}
+      {{ template "field" (dict "ID" "retention-days" "Name" "retention_days" "Label" (.L.T "settings.general.retention_days") "Hint" (.L.T "settings.general.retention_days_hint") "Type" "text" "Value" .Data.RetentionDays) }}
+      {{ template "field" (dict "ID" "backup-keep" "Name" "backup_keep" "Label" (.L.T "settings.general.backup_keep") "Hint" (.L.T "settings.general.backup_keep_hint") "Type" "text" "Value" .Data.BackupKeep) }}
       <label class="cluster" for="demo-mode">
         <input id="demo-mode" name="demo_mode" type="checkbox" value="true"{{ if or .Data.Demo .Data.DemoSetting }} checked{{ end }}>
         <span>{{ .L.T "settings.general.demo_mode" }}</span>

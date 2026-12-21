@@ -42,7 +42,7 @@
           {{- end }}
         </select>
       </div>
-      {{ template "field" (dict "ID" "wizard-timezone" "Label" (.L.T "auth.setup.timezone") "Hint" (.L.T "auth.setup.timezone_hint") "Type" "text" "Value" .Data.Timezone) }}
+      {{ template "field" (dict "ID" "wizard-timezone" "Name" "timezone" "Label" (.L.T "auth.setup.timezone") "Hint" (.L.T "auth.setup.timezone_hint") "Type" "text" "Value" .Data.Timezone) }}
       {{- if not .Data.Demo }}
       <label class="cluster" for="wizard-demo-check">
         <input id="wizard-demo-check" name="demo_mode" type="checkbox" value="true">
@@ -70,7 +70,7 @@
         </label>
         {{- end }}
       </fieldset>
-      {{ template "field" (dict "ID" "bms-name" "Label" (.L.T "wizard.device_name") "Type" "text" "Value" .Data.DefaultBMSName) }}
+      {{ template "field" (dict "ID" "bms-name" "Name" "name" "Label" (.L.T "wizard.device_name") "Type" "text" "Value" .Data.DefaultBMSName) }}
       <div class="cluster">
         <button class="btn" type="submit" name="action" value="test">{{ .L.T "wizard.test" }}</button>
         <button class="btn btn--primary" type="submit" name="action" value="save">{{ .L.T "wizard.save_next" }}</button>
@@ -105,7 +105,7 @@
           {{- end }}
         </select>
       </div>
-      {{ template "field" (dict "ID" "inverter-name" "Label" (.L.T "wizard.device_name") "Type" "text" "Value" .Data.DefaultInverterName) }}
+      {{ template "field" (dict "ID" "inverter-name" "Name" "name" "Label" (.L.T "wizard.device_name") "Type" "text" "Value" .Data.DefaultInverterName) }}
       <div class="cluster">
         <button class="btn" type="submit" name="action" value="probe">{{ .L.T "wizard.probe" }}</button>
         <button class="btn" type="submit" name="action" value="test">{{ .L.T "wizard.test" }}</button>
@@ -129,8 +129,8 @@
           <option value="other"{{ if eq .Data.Chemistry "other" }} selected{{ end }}>{{ .L.T "wizard.battery.chemistry_other" }}</option>
         </select>
       </div>
-      {{ template "field" (dict "ID" "nominal-voltage" "Label" (.L.T "wizard.battery.nominal_voltage") "Hint" (.L.T "wizard.battery.nominal_voltage_hint") "Type" "text" "Value" .Data.NominalVoltage) }}
-      {{ template "field" (dict "ID" "capacity-ah" "Label" (.L.T "wizard.battery.capacity") "Hint" (.L.T "wizard.battery.capacity_hint") "Type" "text" "Value" .Data.CapacityAh) }}
+      {{ template "field" (dict "ID" "nominal-voltage" "Name" "nominal_voltage" "Label" (.L.T "wizard.battery.nominal_voltage") "Hint" (.L.T "wizard.battery.nominal_voltage_hint") "Type" "text" "Value" .Data.NominalVoltage) }}
+      {{ template "field" (dict "ID" "capacity-ah" "Name" "capacity_ah" "Label" (.L.T "wizard.battery.capacity") "Hint" (.L.T "wizard.battery.capacity_hint") "Type" "text" "Value" .Data.CapacityAh) }}
       <div class="cluster">
         <button class="btn btn--primary" type="submit">{{ .L.T "wizard.next" }}</button>
         <a class="btn" href="/wizard?step=3">{{ .L.T "wizard.back" }}</a>
@@ -144,7 +144,7 @@
     <form method="post" action="/wizard/thresholds" class="stack">
       <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       {{- range .Data.Thresholds }}
-      {{ template "field" (dict "ID" (printf "threshold-%s" .Name) "Label" .Label "Hint" .Hint "Type" "text" "Value" .Value) }}
+      {{ template "field" (dict "ID" (printf "threshold-%s" .Name) "Name" .Name "Label" .Label "Hint" .Hint "Type" "text" "Value" .Value) }}
       {{- end }}
       <div class="cluster">
         <button class="btn btn--primary" type="submit">{{ .L.T "wizard.next" }}</button>

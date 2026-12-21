@@ -23,7 +23,7 @@
 
   <form method="post" action="/settings/telegram/daily" class="stack">
     <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
-    {{ template "field" (dict "ID" "telegram-daily-hour" "Label" (.L.T "settings.telegram.daily_hour") "Hint" (.L.T "settings.telegram.daily_hour_hint") "Type" "number" "Value" .Data.Telegram.DailyHour) }}
+    {{ template "field" (dict "ID" "telegram-daily-hour" "Name" "daily_hour" "Label" (.L.T "settings.telegram.daily_hour") "Hint" (.L.T "settings.telegram.daily_hour_hint") "Type" "number" "Value" .Data.Telegram.DailyHour) }}
     <button class="btn btn--primary" type="submit">{{ .L.T "settings.telegram.save_daily" }}</button>
   </form>
 

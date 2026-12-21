@@ -32,11 +32,11 @@
 </section>
 {{- end }}
 
-{{/* field: ID, Label, Hint, Error, Type, Value */}}
+{{/* field: ID, Name (optional; defaults to ID), Label, Hint, Error, Type, Value */}}
 {{ define "field" -}}
 <div class="field">
   <label class="field__label" for="{{ .ID }}">{{ .Label }}</label>
-  <input class="input" id="{{ .ID }}" name="{{ .ID }}" type="{{ with .Type }}{{ . }}{{ else }}text{{ end }}" value="{{ .Value }}"
+  <input class="input" id="{{ .ID }}" name="{{ or .Name .ID }}" type="{{ with .Type }}{{ . }}{{ else }}text{{ end }}" value="{{ .Value }}"
     {{- if or .Hint .Error }} aria-describedby="{{ if .Hint }}{{ .ID }}-hint{{ end }}{{ if and .Hint .Error }} {{ end }}{{ if .Error }}{{ .ID }}-error{{ end }}"{{ end }}
     {{- if .Error }} aria-invalid="true"{{ end }}>
   {{- if .Hint }}<p class="field__hint" id="{{ .ID }}-hint">{{ .Hint }}</p>{{ end }}

@@ -55,8 +55,8 @@
   <h4>{{ .L.T "settings.mcp.create_token" }}</h4>
   <form method="post" action="/settings/mcp/tokens" class="stack">
     <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
-    {{ template "field" (dict "ID" "mcp-token-name" "Label" (.L.T "settings.mcp.token_name") "Type" "text") }}
-    {{ template "field" (dict "ID" "mcp-token-expires" "Label" (.L.T "settings.mcp.token_expires") "Hint" (.L.T "settings.mcp.token_expires_hint") "Type" "date") }}
+    {{ template "field" (dict "ID" "mcp-token-name" "Name" "name" "Label" (.L.T "settings.mcp.token_name") "Type" "text") }}
+    {{ template "field" (dict "ID" "mcp-token-expires" "Name" "expires" "Label" (.L.T "settings.mcp.token_expires") "Hint" (.L.T "settings.mcp.token_expires_hint") "Type" "date") }}
     <button class="btn btn--primary" type="submit">{{ .L.T "settings.mcp.create_token" }}</button>
   </form>
 </section>
