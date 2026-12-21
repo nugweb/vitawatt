@@ -174,6 +174,21 @@ func (w *Web) registerAuthRoutes(rt *Router) error {
 		{"POST /admin/users/delete", PolicyAdmin, w.authed(w.handleAdminDelete)},
 		{"POST /admin/users/reset-password", PolicyAdmin, w.authed(w.handleAdminResetPassword)},
 		{"POST /admin/settings/require-2fa", PolicyAdmin, w.authed(w.handleAdminRequire2FA)},
+		{"GET /settings", PolicyAdmin, w.authed(w.handleSettings)},
+		{"POST /settings/devices", PolicyAdmin, w.authed(w.handleSettingsDeviceSave)},
+		{"POST /settings/devices/delete", PolicyAdmin, w.authed(w.handleSettingsDeviceDelete)},
+		{"POST /settings/devices/test", PolicyAdmin, w.authed(w.handleSettingsDeviceTest)},
+		{"POST /settings/thresholds", PolicyAdmin, w.authed(w.handleSettingsThresholds)},
+		{"POST /settings/general", PolicyAdmin, w.authed(w.handleSettingsGeneral)},
+		{"POST /settings/backup", PolicyAdmin, w.authed(w.handleSettingsBackup)},
+		{"GET /wizard", PolicyAdmin, w.authed(w.handleWizard)},
+		{"POST /wizard/basics", PolicyAdmin, w.authed(w.handleWizardBasics)},
+		{"POST /wizard/demo", PolicyAdmin, w.authed(w.handleWizardDemo)},
+		{"POST /wizard/bms", PolicyAdmin, w.authed(w.handleWizardBMS)},
+		{"POST /wizard/inverter", PolicyAdmin, w.authed(w.handleWizardInverter)},
+		{"POST /wizard/battery", PolicyAdmin, w.authed(w.handleWizardBattery)},
+		{"POST /wizard/thresholds", PolicyAdmin, w.authed(w.handleWizardThresholds)},
+		{"POST /wizard/finish", PolicyAdmin, w.authed(w.handleWizardFinish)},
 	}
 	for _, route := range routes {
 		if err := rt.Handle(route.pattern, route.policy, route.handler); err != nil {

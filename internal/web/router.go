@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/auth"
+	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/i18n"
 	"github.com/OWNER/vitawatt/internal/web/middleware"
 )
@@ -67,6 +68,9 @@ func NewRouter(opts Options) (*Router, error) {
 	}
 	if opts.Location == nil {
 		opts.Location = time.UTC
+	}
+	if opts.Devices == nil {
+		opts.Devices = device.DefaultServices(opts.Demo)
 	}
 	assets, err := NewAssets()
 	if err != nil {

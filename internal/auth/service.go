@@ -693,6 +693,28 @@ func (s *Service) ChangePassword(ctx context.Context, user User, currentPassword
 	return Audit(ctx, s.db, AuditEntry{At: now, Event: EventPasswordChanged, UserID: user.ID, Username: user.Username, IP: ip})
 }
 
+// UpdatePreferences changes a user's language and time zone.
+func (s *Service) UpdatePreferences(ctx context.Context, user User, language, timezone string, now time.Time, ip string) (User, error) {
+	now = s.nowOr(now)
+	lang, err := validateLanguage(language)
+	if err != nil {
+		return User{}, err
+	}
+	tz, err := validateTimezone(timezone)
+	if err != nil {
+		return User{}, err
+	}
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE users SET language = ?, timezone = ?, updated_at = ? WHERE id = ?`,
+		lang, tz, formatTime(now), user.ID); err != nil {
+		return User{}, fmt.Errorf("auth: update preferences: %w", err)
+	}
+	if err := Audit(ctx, s.db, AuditEntry{At: now, Event: EventPreferencesChanged, UserID: user.ID, Username: user.Username, IP: ip, Detail: lang + " " + tz}); err != nil {
+		return User{}, err
+	}
+	return s.GetUser(ctx, user.ID)
+}
+
 // Require2FA reports whether every account must use TOTP.
 func (s *Service) Require2FA(ctx context.Context) (bool, error) {
 	raw, ok, err := s.setting(ctx, settingRequire2FA)

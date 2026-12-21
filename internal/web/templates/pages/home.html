@@ -13,7 +13,16 @@
 
   {{- if not .Data.HasData }}
   <section class="section" aria-label="{{ .L.T "home.empty_title" }}">
+    {{- if .Data.NoDevices }}
+    <div class="state">
+      {{ icon "settings" }}
+      <p class="state__title">{{ .L.T "home.no_devices_title" }}</p>
+      <p class="state__body">{{ .L.T "home.no_devices_body" }}</p>
+      {{- if .Data.CanSetup }}<a class="btn btn--primary" href="/wizard?step=1">{{ .L.T "home.no_devices_action" }}</a>{{ end }}
+    </div>
+    {{- else }}
     {{ template "state" (dict "Kind" "empty" "Icon" "activity" "Title" (.L.T "home.empty_title") "Body" (.L.T "home.empty_body")) }}
+    {{- end }}
   </section>
   {{- else }}
   <section class="section" aria-labelledby="flow-heading">

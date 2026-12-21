@@ -83,6 +83,7 @@ func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Servic
 	webRouter, err := web.NewRouter(web.Options{
 		Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc,
 		TrustedProxies: cfg.TrustedProxies, Home: homeSource,
+		Demo: cfg.Demo, TelegramConfigured: cfg.TelegramToken != "",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("set up web layer: %w", err)

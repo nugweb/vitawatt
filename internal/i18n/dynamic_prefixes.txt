@@ -7,3 +7,4 @@ history.range.
 events.code.
 events.sensor.
 events.level.
+settings.notice.

@@ -1,0 +1,144 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "settings.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "settings.intro" }}</p>
+  </div>
+
+  {{- if .Data.Notice }}<div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .Data.Notice }}</p></div>{{ end }}
+  {{- if .Data.Error }}<div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .Data.Error }}</p></div>{{ end }}
+  {{- if .Data.TestResult }}<div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .Data.TestResult }}</p></div>{{ end }}
+  {{- if .Data.TestError }}<div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .Data.TestError }}</p></div>{{ end }}
+  {{- if .Data.BackupPath }}<p class="field__hint">{{ .L.T "settings.backup.done" }}: <span class="num">{{ .Data.BackupPath }}</span></p>{{ end }}
+
+  <div class="cluster">
+    <a class="btn" href="/wizard?step=1">{{ .L.T "settings.open_wizard" }}</a>
+    <a class="btn" href="/admin/users">{{ .L.T "auth.admin_users.title" }}</a>
+    <a class="btn" href="/account">{{ .L.T "nav.account" }}</a>
+  </div>
+
+  <section class="card stack" aria-labelledby="settings-devices-heading">
+    <h2 id="settings-devices-heading">{{ .L.T "settings.devices.heading" }}</h2>
+    <p>{{ .L.T "settings.devices.intro" }}</p>
+    {{- range .Data.Devices }}
+    <div class="card stack" aria-label="{{ .Name }}">
+      <p><strong>{{ .Name }}</strong> <span class="pill pill--info">{{ .Kind }}</span> <span class="field__hint">{{ .Driver }}</span></p>
+      {{- if .Params }}
+      <p class="field__hint">{{ range .Params }}{{ .Key }}={{ .Value }} {{ end }}</p>
+      {{- end }}
+      <form method="post" action="/settings/devices" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+        <input type="hidden" name="id" value="{{ .ID }}">
+        {{ template "field" (dict "ID" (printf "name-%s" .ID) "Label" ($.L.T "settings.devices.name") "Type" "text" "Value" .Name) }}
+        <div class="grid grid--2">
+          <div class="field">
+            <label class="field__label" for="kind-{{ .ID }}">{{ $.L.T "settings.devices.kind" }}</label>
+            <select class="select" id="kind-{{ .ID }}" name="kind">
+              <option value="bms"{{ if eq .Kind "bms" }} selected{{ end }}>{{ $.L.T "settings.devices.kind_bms" }}</option>
+              <option value="inverter"{{ if eq .Kind "inverter" }} selected{{ end }}>{{ $.L.T "settings.devices.kind_inverter" }}</option>
+            </select>
+          </div>
+          {{ template "field" (dict "ID" (printf "driver-%s" .ID) "Label" ($.L.T "settings.devices.driver") "Type" "text" "Value" .Driver) }}
+        </div>
+        <div class="grid grid--2">
+          {{ template "field" (dict "ID" (printf "address-%s" .ID) "Label" ($.L.T "settings.devices.address") "Type" "text" "Value" .Address) }}
+          {{ template "field" (dict "ID" (printf "port-%s" .ID) "Label" ($.L.T "settings.devices.port") "Type" "text" "Value" .Port) }}
+        </div>
+        <button class="btn btn--primary" type="submit">{{ $.L.T "settings.devices.save" }}</button>
+      </form>
+      <div class="cluster">
+        <form method="post" action="/settings/devices/test">
+          <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+          <input type="hidden" name="id" value="{{ .ID }}">
+          <button class="btn" type="submit">{{ $.L.T "settings.devices.test" }}</button>
+        </form>
+        <form method="post" action="/settings/devices/delete">
+          <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+          <input type="hidden" name="id" value="{{ .ID }}">
+          <button class="btn btn--danger" type="submit">{{ $.L.T "settings.devices.delete" }}</button>
+        </form>
+      </div>
+    </div>
+    {{- else }}
+    {{ template "state" (dict "Kind" "empty" "Icon" "settings" "Title" (.L.T "settings.devices.empty_title") "Body" (.L.T "settings.devices.empty_body")) }}
+    {{- end }}
+
+    <h3>{{ .L.T "settings.devices.add_heading" }}</h3>
+    <form method="post" action="/settings/devices" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      {{ template "field" (dict "ID" "new-device-name" "Label" (.L.T "settings.devices.name") "Type" "text") }}
+      <div class="grid grid--2">
+        <div class="field">
+          <label class="field__label" for="new-device-kind">{{ .L.T "settings.devices.kind" }}</label>
+          <select class="select" id="new-device-kind" name="kind">
+            <option value="bms">{{ .L.T "settings.devices.kind_bms" }}</option>
+            <option value="inverter">{{ .L.T "settings.devices.kind_inverter" }}</option>
+          </select>
+        </div>
+        {{ template "field" (dict "ID" "new-device-driver" "Label" (.L.T "settings.devices.driver") "Type" "text" "Value" "simulator-bms") }}
+      </div>
+      <div class="grid grid--2">
+        {{ template "field" (dict "ID" "new-device-address" "Label" (.L.T "settings.devices.address") "Type" "text") }}
+        {{ template "field" (dict "ID" "new-device-port" "Label" (.L.T "settings.devices.port") "Type" "text") }}
+      </div>
+      <p class="field__hint">{{ .L.T "settings.devices.secret_hint" }}</p>
+      <button class="btn btn--primary" type="submit">{{ .L.T "settings.devices.add" }}</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="settings-thresholds-heading">
+    <h2 id="settings-thresholds-heading">{{ .L.T "settings.thresholds.heading" }}</h2>
+    <p>{{ .L.T "settings.thresholds.intro" }}</p>
+    <form method="post" action="/settings/thresholds" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      {{- range .Data.Thresholds }}
+      {{ template "field" (dict "ID" (printf "threshold-%s" .Name) "Label" .Label "Hint" .Hint "Type" "text" "Value" .Value) }}
+      {{- end }}
+      <button class="btn btn--primary" type="submit">{{ .L.T "settings.thresholds.save" }}</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="settings-general-heading">
+    <h2 id="settings-general-heading">{{ .L.T "settings.general.heading" }}</h2>
+    <form method="post" action="/settings/general" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <div class="field">
+        <label class="field__label" for="default-language">{{ .L.T "settings.general.default_language" }}</label>
+        <select class="select" id="default-language" name="default_language">
+          {{- range .Data.Languages }}
+          <option value="{{ .Value }}"{{ if eq .Value $.Data.DefaultLanguage }} selected{{ end }}>{{ .Label }}</option>
+          {{- end }}
+        </select>
+        <p class="field__hint">{{ .L.T "settings.general.default_language_hint" }}</p>
+      </div>
+      {{ template "field" (dict "ID" "retention-days" "Label" (.L.T "settings.general.retention_days") "Hint" (.L.T "settings.general.retention_days_hint") "Type" "text" "Value" .Data.RetentionDays) }}
+      {{ template "field" (dict "ID" "backup-keep" "Label" (.L.T "settings.general.backup_keep") "Hint" (.L.T "settings.general.backup_keep_hint") "Type" "text" "Value" .Data.BackupKeep) }}
+      <label class="cluster" for="demo-mode">
+        <input id="demo-mode" name="demo_mode" type="checkbox" value="true"{{ if or .Data.Demo .Data.DemoSetting }} checked{{ end }}>
+        <span>{{ .L.T "settings.general.demo_mode" }}</span>
+      </label>
+      <p class="field__hint">{{ .L.T "settings.general.demo_mode_hint" }}</p>
+      <button class="btn btn--primary" type="submit">{{ .L.T "settings.general.save" }}</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="settings-telegram-heading">
+    <h2 id="settings-telegram-heading">{{ .L.T "settings.telegram.heading" }}</h2>
+    {{- if .Data.TelegramConfigured }}
+    <p>{{ .L.T "settings.telegram.configured" }}</p>
+    {{- else }}
+    <p>{{ .L.T "settings.telegram.not_configured" }}</p>
+    {{- end }}
+    <p class="field__hint">{{ .L.T "settings.telegram.pairing_note" }}</p>
+  </section>
+
+  <section class="card stack" aria-labelledby="settings-backup-heading">
+    <h2 id="settings-backup-heading">{{ .L.T "settings.backup.heading" }}</h2>
+    <p>{{ .L.T "settings.backup.intro" }}</p>
+    <form method="post" action="/settings/backup">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <button class="btn btn--primary" type="submit">{{ .L.T "settings.backup.run" }}</button>
+    </form>
+  </section>
+</section>
+{{- end }}

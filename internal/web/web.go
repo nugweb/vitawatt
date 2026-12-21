@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/auth"
+	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/status"
 )
 
@@ -25,6 +26,12 @@ type Options struct {
 	Home status.Source
 	// HomeRefresh controls how often SSE pushes updated status. Default 1s.
 	HomeRefresh time.Duration
+	// Demo runs the simulator-backed wizard paths.
+	Demo bool
+	// Devices supplies scanner, port lister, prober and read tester for the wizard.
+	Devices *device.Services
+	// TelegramConfigured reports whether a bot token is present in the environment.
+	TelegramConfigured bool
 }
 
 // Web holds what handlers share.

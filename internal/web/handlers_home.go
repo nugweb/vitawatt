@@ -54,6 +54,8 @@ type homeView struct {
 	Stale         bool       `json:"stale"`
 	Disconnected  bool       `json:"disconnected"`
 	HasData       bool       `json:"has_data"`
+	NoDevices     bool       `json:"no_devices"`
+	CanSetup      bool       `json:"-"`
 	Flow          flowView   `json:"flow"`
 	Cards         []cardView `json:"cards"`
 }
@@ -83,7 +85,7 @@ func (w *Web) homeReport(r *http.Request) (status.Report, error) {
 	return status.Analyze(in), nil
 }
 
-func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, _ auth.User) {
+func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, user auth.User) {
 	report, err := w.homeReport(r)
 	if err != nil {
 		w.opts.Log.Error("home snapshot", "err", err)
@@ -94,7 +96,10 @@ func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, _ auth.User) {
 	p.Current = "home"
 	p.Nav = w.navItems(p.L, "home")
 	p.Scripts = []string{"js/home.js"}
-	p.Data = buildHomeView(p.L, report)
+	view := buildHomeView(p.L, report)
+	view.NoDevices = !report.Demo && len(report.Devices) == 0 && len(report.Values) == 0
+	view.CanSetup = user.IsAdmin()
+	p.Data = view
 	if report.Demo {
 		p.Banners = append(p.Banners, DemoBanner(p.L))
 	}

@@ -11,26 +11,27 @@ import (
 // Audit entries record security-relevant events with the effective client IP
 // after trusted-proxy resolution.
 const (
-	EventSetupCompleted    = "auth.setup_completed"
-	EventLoginSuccess      = "auth.login_success"
-	EventLoginFailed       = "auth.login_failed"
-	EventLogout            = "auth.logout"
-	EventSessionCreated    = "auth.session_created"
-	EventSessionRevoked    = "auth.session_revoked"
-	EventSessionRotated    = "auth.session_rotated"
-	EventUserCreated       = "user.created"
-	EventUserDeleted       = "user.deleted"
-	EventUserDisabled      = "user.disabled"
-	EventUserEnabled       = "user.enabled"
-	EventUserRoleChanged   = "user.role_changed"
-	EventUserPasswordReset = "user.password_reset"
-	EventPasswordChanged   = "user.password_changed"
-	Event2FAEnabled        = "auth.2fa_enabled"
-	Event2FADisabled       = "auth.2fa_disabled"
-	Event2FARequired       = "auth.2fa_required"
-	Event2FARecoveryUsed   = "auth.2fa_recovery_used"
-	EventResetTokenIssued  = "auth.reset_token_issued" //nolint:gosec // audit event name, not a credential
-	EventResetCompleted    = "auth.reset_completed"
+	EventSetupCompleted     = "auth.setup_completed"
+	EventLoginSuccess       = "auth.login_success"
+	EventLoginFailed        = "auth.login_failed"
+	EventLogout             = "auth.logout"
+	EventSessionCreated     = "auth.session_created"
+	EventSessionRevoked     = "auth.session_revoked"
+	EventSessionRotated     = "auth.session_rotated"
+	EventUserCreated        = "user.created"
+	EventUserDeleted        = "user.deleted"
+	EventUserDisabled       = "user.disabled"
+	EventUserEnabled        = "user.enabled"
+	EventUserRoleChanged    = "user.role_changed"
+	EventUserPasswordReset  = "user.password_reset"
+	EventPasswordChanged    = "user.password_changed"
+	Event2FAEnabled         = "auth.2fa_enabled"
+	Event2FADisabled        = "auth.2fa_disabled"
+	Event2FARequired        = "auth.2fa_required"
+	Event2FARecoveryUsed    = "auth.2fa_recovery_used"
+	EventResetTokenIssued   = "auth.reset_token_issued" //nolint:gosec // audit event name, not a credential
+	EventResetCompleted     = "auth.reset_completed"
+	EventPreferencesChanged = "user.preferences_changed"
 )
 
 // AuditEntry is one security event.

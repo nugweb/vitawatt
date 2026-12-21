@@ -1,0 +1,173 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "wizard.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "wizard.intro" }}</p>
+  </div>
+
+  <nav class="cluster" aria-label="{{ .L.T "wizard.steps_label" }}">
+    {{- range .Data.Steps }}
+    <a class="btn{{ if .Active }} btn--primary{{ end }}" href="{{ .Href }}"{{ if .Active }} aria-current="step"{{ end }}>{{ .Number }}. {{ .Label }}</a>
+    {{- end }}
+  </nav>
+
+  {{- if .Data.ErrorKey }}<div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>{{ end }}
+  {{- if .Data.TestResult }}<div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .Data.TestResult }}</p></div>{{ end }}
+  {{- if .Data.ProbeSummary }}<div class="banner{{ if not .Data.ProbeOK }} banner--danger{{ end }}" role="status">{{ icon "info" }}<p>{{ .Data.ProbeSummary }}</p></div>{{ end }}
+
+  {{- if .Data.Loading }}
+  <section class="card">{{ template "skeleton" (dict "L" .L) }}</section>
+  {{- end }}
+
+  {{- if eq .Data.Step 1 }}
+  <section class="card stack" aria-labelledby="wizard-step-1">
+    <h2 id="wizard-step-1">{{ .L.T "wizard.step.basics" }}</h2>
+    <p>{{ .L.T "wizard.basics.intro" }}</p>
+    {{- if .Data.Demo }}
+    <div class="banner banner--demo" role="status">{{ icon "info" }}<p>{{ .L.T "wizard.demo.active" }}</p></div>
+    {{- else }}
+    <form method="post" action="/wizard/demo" class="cluster">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <button class="btn" type="submit">{{ .L.T "wizard.demo.use" }}</button>
+      <span class="field__hint">{{ .L.T "wizard.demo.hint" }}</span>
+    </form>
+    {{- end }}
+    <form method="post" action="/wizard/basics" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <div class="field">
+        <label class="field__label" for="wizard-language">{{ .L.T "auth.setup.language" }}</label>
+        <select class="select" id="wizard-language" name="language">
+          {{- range .Data.Languages }}
+          <option value="{{ .Value }}"{{ if eq .Value $.Data.Language }} selected{{ end }}>{{ .Label }}</option>
+          {{- end }}
+        </select>
+      </div>
+      {{ template "field" (dict "ID" "wizard-timezone" "Label" (.L.T "auth.setup.timezone") "Hint" (.L.T "auth.setup.timezone_hint") "Type" "text" "Value" .Data.Timezone) }}
+      {{- if not .Data.Demo }}
+      <label class="cluster" for="wizard-demo-check">
+        <input id="wizard-demo-check" name="demo_mode" type="checkbox" value="true">
+        <span>{{ .L.T "wizard.demo.use" }}</span>
+      </label>
+      {{- end }}
+      <button class="btn btn--primary" type="submit">{{ .L.T "wizard.next" }}</button>
+    </form>
+  </section>
+  {{- else if eq .Data.Step 2 }}
+  <section class="card stack" aria-labelledby="wizard-step-2">
+    <h2 id="wizard-step-2">{{ .L.T "wizard.step.bms" }}</h2>
+    <p>{{ .L.T "wizard.bms.intro" }}</p>
+    {{- if .Data.Empty }}
+    {{ template "state" (dict "Kind" "empty" "Icon" "bluetooth-off" "Title" (.L.T "wizard.bms.empty_title") "Body" (.L.T "wizard.bms.empty_body")) }}
+    {{- else if .Data.BLEs }}
+    <form method="post" action="/wizard/bms" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <fieldset class="stack">
+        <legend>{{ .L.T "wizard.bms.found" }}</legend>
+        {{- range .Data.BLEs }}
+        <label class="cluster" for="ble-{{ .Address }}">
+          <input id="ble-{{ .Address }}" type="radio" name="address" value="{{ .Address }}"{{ if .Selected }} checked{{ end }} required>
+          <span><strong>{{ .Name }}</strong> <span class="field__hint">{{ .Address }} · RSSI {{ .RSSI }} dBm</span></span>
+        </label>
+        {{- end }}
+      </fieldset>
+      {{ template "field" (dict "ID" "bms-name" "Label" (.L.T "wizard.device_name") "Type" "text") }}
+      <div class="cluster">
+        <button class="btn" type="submit" name="action" value="test">{{ .L.T "wizard.test" }}</button>
+        <button class="btn btn--primary" type="submit" name="action" value="save">{{ .L.T "wizard.save_next" }}</button>
+        <a class="btn" href="/wizard?step=1">{{ .L.T "wizard.back" }}</a>
+      </div>
+    </form>
+    {{- end }}
+  </section>
+  {{- else if eq .Data.Step 3 }}
+  <section class="card stack" aria-labelledby="wizard-step-3">
+    <h2 id="wizard-step-3">{{ .L.T "wizard.step.inverter" }}</h2>
+    <p>{{ .L.T "wizard.inverter.intro" }}</p>
+    {{- if .Data.Empty }}
+    {{ template "state" (dict "Kind" "empty" "Icon" "plug-zap" "Title" (.L.T "wizard.inverter.empty_title") "Body" (.L.T "wizard.inverter.empty_body")) }}
+    {{- else if .Data.Serials }}
+    <form method="post" action="/wizard/inverter" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <fieldset class="stack">
+        <legend>{{ .L.T "wizard.inverter.ports" }}</legend>
+        {{- range .Data.Serials }}
+        <label class="cluster" for="port-{{ .Path }}">
+          <input id="port-{{ .Path }}" type="radio" name="port" value="{{ .Path }}"{{ if eq .Path $.Data.Selected }} checked{{ end }} required>
+          <span><strong>{{ .Name }}</strong> <span class="field__hint">{{ .Path }}</span></span>
+        </label>
+        {{- end }}
+      </fieldset>
+      <div class="field">
+        <label class="field__label" for="inverter-driver">{{ .L.T "wizard.inverter.driver" }}</label>
+        <select class="select" id="inverter-driver" name="driver">
+          {{- range .Data.Drivers }}
+          <option value="{{ .Value }}"{{ if eq .Value $.Data.Driver }} selected{{ end }}>{{ .Label }}</option>
+          {{- end }}
+        </select>
+      </div>
+      {{ template "field" (dict "ID" "inverter-name" "Label" (.L.T "wizard.device_name") "Type" "text") }}
+      <div class="cluster">
+        <button class="btn" type="submit" name="action" value="probe">{{ .L.T "wizard.probe" }}</button>
+        <button class="btn" type="submit" name="action" value="test">{{ .L.T "wizard.test" }}</button>
+        <button class="btn btn--primary" type="submit" name="action" value="save">{{ .L.T "wizard.save_next" }}</button>
+        <a class="btn" href="/wizard?step=2">{{ .L.T "wizard.back" }}</a>
+      </div>
+    </form>
+    {{- end }}
+  </section>
+  {{- else if eq .Data.Step 4 }}
+  <section class="card stack" aria-labelledby="wizard-step-4">
+    <h2 id="wizard-step-4">{{ .L.T "wizard.step.battery" }}</h2>
+    <p>{{ .L.T "wizard.battery.intro" }}</p>
+    <form method="post" action="/wizard/battery" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <div class="field">
+        <label class="field__label" for="battery-chemistry">{{ .L.T "wizard.battery.chemistry" }}</label>
+        <select class="select" id="battery-chemistry" name="chemistry">
+          <option value="lifepo4"{{ if eq .Data.Chemistry "lifepo4" }} selected{{ end }}>{{ .L.T "wizard.battery.chemistry_lifepo4" }}</option>
+          <option value="lead_acid"{{ if eq .Data.Chemistry "lead_acid" }} selected{{ end }}>{{ .L.T "wizard.battery.chemistry_lead_acid" }}</option>
+          <option value="other"{{ if eq .Data.Chemistry "other" }} selected{{ end }}>{{ .L.T "wizard.battery.chemistry_other" }}</option>
+        </select>
+      </div>
+      {{ template "field" (dict "ID" "nominal-voltage" "Label" (.L.T "wizard.battery.nominal_voltage") "Hint" (.L.T "wizard.battery.nominal_voltage_hint") "Type" "text" "Value" .Data.NominalVoltage) }}
+      {{ template "field" (dict "ID" "capacity-ah" "Label" (.L.T "wizard.battery.capacity") "Hint" (.L.T "wizard.battery.capacity_hint") "Type" "text" "Value" .Data.CapacityAh) }}
+      <div class="cluster">
+        <button class="btn btn--primary" type="submit">{{ .L.T "wizard.next" }}</button>
+        <a class="btn" href="/wizard?step=3">{{ .L.T "wizard.back" }}</a>
+      </div>
+    </form>
+  </section>
+  {{- else if eq .Data.Step 5 }}
+  <section class="card stack" aria-labelledby="wizard-step-5">
+    <h2 id="wizard-step-5">{{ .L.T "wizard.step.thresholds" }}</h2>
+    <p>{{ .L.T "wizard.thresholds.intro" }}</p>
+    <form method="post" action="/wizard/thresholds" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      {{- range .Data.Thresholds }}
+      {{ template "field" (dict "ID" (printf "threshold-%s" .Name) "Label" .Label "Hint" .Hint "Type" "text" "Value" .Value) }}
+      {{- end }}
+      <div class="cluster">
+        <button class="btn btn--primary" type="submit">{{ .L.T "wizard.next" }}</button>
+        <a class="btn" href="/wizard?step=4">{{ .L.T "wizard.back" }}</a>
+      </div>
+    </form>
+  </section>
+  {{- else if eq .Data.Step 6 }}
+  <section class="card stack" aria-labelledby="wizard-step-6">
+    <h2 id="wizard-step-6">{{ .L.T "wizard.step.telegram" }}</h2>
+    <p>{{ .L.T "wizard.telegram.intro" }}</p>
+    {{- if .Data.TelegramConfigured }}
+    <div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .L.T "settings.telegram.configured" }}</p></div>
+    {{- else }}
+    <div class="banner" role="status">{{ icon "info" }}<p>{{ .L.T "settings.telegram.not_configured" }}</p></div>
+    {{- end }}
+    <p class="field__hint">{{ .L.T "wizard.telegram.chat_id_hint" }}</p>
+    <form method="post" action="/wizard/finish" class="cluster">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <button class="btn btn--primary" type="submit">{{ .L.T "wizard.finish" }}</button>
+      <a class="btn" href="/wizard?step=5">{{ .L.T "wizard.back" }}</a>
+    </form>
+  </section>
+  {{- end }}
+</section>
+{{- end }}
