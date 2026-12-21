@@ -1,0 +1,43 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "auth.twofa.heading" }}</h1>
+  </div>
+  {{- if .Data.ErrorKey }}
+  <div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>
+  {{- end }}
+  {{- if .Data.RecoveryCodes }}
+  <section class="card stack">
+    <h2>{{ .L.T "auth.twofa.recovery_heading" }}</h2>
+    <p>{{ .L.T "auth.twofa.recovery_intro" }}</p>
+    <ul>
+      {{- range .Data.RecoveryCodes }}
+      <li class="num">{{ . }}</li>
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
+  {{- if .Data.Enabled }}
+  <div class="card stack">
+    <p>{{ .L.T "auth.twofa.enabled" }}</p>
+    <p>{{ .L.T "auth.twofa.remaining" "count" .Data.RecoveryRemaining }}</p>
+    <form method="post" action="/account/2fa/disable" class="stack">
+      <h2>{{ .L.T "auth.twofa.disable_heading" }}</h2>
+      {{ template "field" (dict "ID" "code" "Label" (.L.T "auth.twofa.code") "Type" "text") }}
+      <button class="btn btn--danger" type="submit">{{ .L.T "auth.twofa.disable" }}</button>
+    </form>
+  </div>
+  {{- else }}
+  <div class="card stack">
+    <p>{{ .L.T "auth.twofa.setup_intro" }}</p>
+    <p><strong>{{ .L.T "auth.twofa.secret" }}:</strong> <code class="num">{{ .Data.Secret }}</code></p>
+    <p><strong>{{ .L.T "auth.twofa.uri" }}:</strong> <code>{{ .Data.URI }}</code></p>
+    <form method="post" action="/account/2fa" class="stack">
+      {{ template "field" (dict "ID" "code" "Label" (.L.T "auth.twofa.code") "Type" "text") }}
+      <button class="btn btn--primary" type="submit">{{ .L.T "auth.twofa.enable" }}</button>
+    </form>
+  </div>
+  {{- end }}
+  <p><a class="btn" href="/account">{{ .L.T "auth.back_to_account" }}</a></p>
+</section>
+{{- end }}

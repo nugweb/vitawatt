@@ -20,7 +20,7 @@ func testRouter(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := router(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h, err := router(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

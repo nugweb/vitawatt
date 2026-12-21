@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/i18n"
 )
 
@@ -15,6 +16,8 @@ type Options struct {
 	Dev      bool
 	Location *time.Location
 	Log      *slog.Logger
+	// Auth enables the authentication pages and routes when non-nil.
+	Auth *auth.Service
 }
 
 // Web holds what handlers share.
@@ -22,6 +25,7 @@ type Web struct {
 	opts   Options
 	assets *Assets
 	r      *Renderer
+	auth   *auth.Service
 }
 
 // Register adds the web layer's routes to mux.
@@ -45,11 +49,14 @@ func Register(mux *http.ServeMux, opts Options) (*Web, error) {
 		return nil, err
 	}
 	r.AllowQueryOverrides = opts.Dev
-	w := &Web{opts: opts, assets: assets, r: r}
+	w := &Web{opts: opts, assets: assets, r: r, auth: opts.Auth}
 
 	mux.Handle("GET /static/", assets.Handler())
 	if opts.Dev {
 		mux.HandleFunc("GET /_styleguide", w.styleguide)
+	}
+	if opts.Auth != nil {
+		w.registerAuthRoutes(mux)
 	}
 	return w, nil
 }

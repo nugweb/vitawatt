@@ -1,0 +1,98 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "auth.admin_users.heading" }}</h1>
+  </div>
+  {{- if .Data.ErrorKey }}
+  <div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>
+  {{- end }}
+  <section class="card stack">
+    <h2>{{ .L.T "auth.admin_users.create_heading" }}</h2>
+    <form method="post" action="/admin/users" class="stack">
+      {{ template "field" (dict "ID" "username" "Label" (.L.T "auth.admin_users.username") "Type" "text") }}
+      {{ template "field" (dict "ID" "display_name" "Label" (.L.T "auth.admin_users.display_name") "Type" "text") }}
+      <div class="field">
+        <label class="field__label" for="create-role">{{ .L.T "auth.admin_users.role" }}</label>
+        <select class="select" id="create-role" name="role">
+          <option value="viewer">{{ .L.T "auth.account.role_viewer" }}</option>
+          <option value="admin">{{ .L.T "auth.account.role_admin" }}</option>
+        </select>
+      </div>
+      {{ template "field" (dict "ID" "password" "Label" (.L.T "auth.admin_users.password") "Hint" (.L.T "auth.password_hint") "Type" "password") }}
+      <div class="field">
+        <label class="field__label" for="create-language">{{ .L.T "auth.admin_users.language" }}</label>
+        <select class="select" id="create-language" name="language">
+          {{- range .L.Languages }}
+          <option value="{{ . }}">{{ $.L.LanguageName . }}</option>
+          {{- end }}
+        </select>
+      </div>
+      {{ template "field" (dict "ID" "timezone" "Label" (.L.T "auth.admin_users.timezone") "Type" "text" "Value" "UTC") }}
+      <button class="btn btn--primary" type="submit">{{ .L.T "auth.admin_users.create_submit" }}</button>
+    </form>
+  </section>
+  <section class="card stack">
+    <h2>{{ .L.T "auth.admin_users.require_2fa" }}</h2>
+    <p>{{ if .Data.Require2FA }}{{ .L.T "auth.admin_users.require_2fa_on" }}{{ else }}{{ .L.T "auth.admin_users.require_2fa_off" }}{{ end }}</p>
+    <form method="post" action="/admin/settings/require-2fa">
+      <input type="hidden" name="required" value="{{ if .Data.Require2FA }}false{{ else }}true{{ end }}">
+      <button class="btn" type="submit">{{ .L.T "auth.admin_users.require_2fa_submit" }}</button>
+    </form>
+  </section>
+  <section class="card stack">
+    <h2>{{ .L.T "auth.admin_users.list_heading" }}</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ .L.T "auth.admin_users.username" }}</th>
+            <th>{{ .L.T "auth.admin_users.role" }}</th>
+            <th>{{ .L.T "auth.admin_users.status" }}</th>
+            <th>{{ .L.T "auth.admin_users.actions" }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .Data.Users }}
+          <tr>
+            <td>
+              {{ .Username }}{{ if eq .ID $.Data.User.ID }} <span class="pill pill--info">{{ $.L.T "auth.admin_users.you" }}</span>{{ end }}
+              {{- if .DisplayName }}<br><span class="field__hint">{{ .DisplayName }}</span>{{ end }}
+            </td>
+            <td>
+              <form method="post" action="/admin/users/role" class="cluster">
+                <input type="hidden" name="user_id" value="{{ .ID }}">
+                <label class="sr-only" for="role-{{ .ID }}">{{ $.L.T "auth.admin_users.role" }}</label>
+                <select class="select" id="role-{{ .ID }}" name="role">
+                  <option value="viewer"{{ if eq .Role "viewer" }} selected{{ end }}>{{ $.L.T "auth.account.role_viewer" }}</option>
+                  <option value="admin"{{ if eq .Role "admin" }} selected{{ end }}>{{ $.L.T "auth.account.role_admin" }}</option>
+                </select>
+                <button class="btn" type="submit">{{ $.L.T "auth.admin_users.save_role" }}</button>
+              </form>
+            </td>
+            <td>{{ if .Disabled }}{{ $.L.T "auth.admin_users.disabled" }}{{ else }}{{ $.L.T "auth.admin_users.active" }}{{ end }}</td>
+            <td>
+              <form method="post" action="/admin/users/status">
+                <input type="hidden" name="user_id" value="{{ .ID }}">
+                <input type="hidden" name="disabled" value="{{ if .Disabled }}false{{ else }}true{{ end }}">
+                <button class="btn" type="submit">{{ if .Disabled }}{{ $.L.T "auth.admin_users.enable" }}{{ else }}{{ $.L.T "auth.admin_users.disable" }}{{ end }}</button>
+              </form>
+              <form method="post" action="/admin/users/reset-password" class="cluster">
+                <input type="hidden" name="user_id" value="{{ .ID }}">
+                <label class="sr-only" for="reset-{{ .ID }}">{{ $.L.T "auth.admin_users.reset_submit" }}</label>
+                <input class="input" id="reset-{{ .ID }}" name="password" type="password" placeholder="{{ $.L.T "auth.admin_users.reset_password" }}">
+                <button class="btn" type="submit">{{ $.L.T "auth.admin_users.reset_submit" }}</button>
+              </form>
+              <form method="post" action="/admin/users/delete">
+                <input type="hidden" name="user_id" value="{{ .ID }}">
+                <button class="btn btn--danger" type="submit">{{ icon "trash-2" }}<span>{{ $.L.T "auth.admin_users.delete" }}</span></button>
+              </form>
+            </td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p><a class="btn" href="/account">{{ .L.T "auth.back_to_account" }}</a></p>
+</section>
+{{- end }}

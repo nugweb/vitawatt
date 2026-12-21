@@ -1,0 +1,9 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="state state--error" role="alert">
+    {{ icon "triangle-alert" }}
+    <h1 class="state__title">{{ .L.T "error.title" }}</h1>
+    <p class="state__body">{{ .L.T .Data.Key }}</p>
+  </div>
+</section>
+{{- end }}

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/config"
 	"github.com/OWNER/vitawatt/internal/server"
 	"github.com/OWNER/vitawatt/internal/store"
@@ -46,14 +47,29 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 		log.Info("database migrated", "applied", applied)
 	}
 
-	handler, err := router(cfg, log)
+	authSvc := auth.NewService(db, auth.Options{})
+	if _, err := authSvc.EnsureSetupToken(ctx, log, setupBaseURL(cfg.Listen), time.Now()); err != nil {
+		return err
+	}
+	handler, err := router(cfg, log, authSvc)
 	if err != nil {
 		return err
 	}
 	return server.Run(ctx, cfg.Listen, handler, log, 15*time.Second)
 }
 
-func router(cfg *config.Config, log *slog.Logger) (http.Handler, error) {
+func setupBaseURL(listen string) string {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return ""
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, port)
+}
+
+func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -63,7 +79,7 @@ func router(cfg *config.Config, log *slog.Logger) (http.Handler, error) {
 			version.Info
 		}{Status: "ok", Info: version.Get()})
 	})
-	if _, err := web.Register(mux, web.Options{Dev: cfg.Dev, Location: cfg.Location, Log: log}); err != nil {
+	if _, err := web.Register(mux, web.Options{Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc}); err != nil {
 		return nil, fmt.Errorf("set up web layer: %w", err)
 	}
 	return mux, nil

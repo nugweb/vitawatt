@@ -1,0 +1,27 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "auth.setup.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "auth.setup.intro" }}</p>
+  </div>
+  {{- if .Data.ErrorKey }}
+  <div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>
+  {{- end }}
+  <form method="post" action="/setup" class="card stack">
+    <input type="hidden" name="token" value="{{ .Data.Token }}">
+    {{ template "field" (dict "ID" "username" "Label" (.L.T "auth.setup.username") "Type" "text") }}
+    {{ template "field" (dict "ID" "display_name" "Label" (.L.T "auth.setup.display_name") "Type" "text") }}
+    {{ template "field" (dict "ID" "password" "Label" (.L.T "auth.setup.password") "Hint" (.L.T "auth.password_hint") "Type" "password") }}
+    <div class="field">
+      <label class="field__label" for="language">{{ .L.T "auth.setup.language" }}</label>
+      <select class="select" id="language" name="language">
+        {{- range .L.Languages }}
+        <option value="{{ . }}"{{ if eq . $.L.Lang }} selected{{ end }}>{{ $.L.LanguageName . }}</option>
+        {{- end }}
+      </select>
+    </div>
+    {{ template "field" (dict "ID" "timezone" "Label" (.L.T "auth.setup.timezone") "Hint" (.L.T "auth.setup.timezone_hint") "Type" "text" "Value" "UTC") }}
+    <button class="btn btn--primary" type="submit">{{ .L.T "auth.setup.submit" }}</button>
+  </form>
+</section>
+{{- end }}

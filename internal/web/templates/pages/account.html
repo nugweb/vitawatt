@@ -1,0 +1,53 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "auth.account.heading" }}</h1>
+  </div>
+  {{- if .Data.Changed }}
+  <div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .L.T "auth.account.changed" }}</p></div>
+  {{- end }}
+  <div class="card stack">
+    <p><strong>{{ .L.T "auth.account.username" }}:</strong> {{ .Data.User.Username }}</p>
+    <p><strong>{{ .L.T "auth.account.role" }}:</strong> {{ if .Data.User.IsAdmin }}{{ .L.T "auth.account.role_admin" }}{{ else }}{{ .L.T "auth.account.role_viewer" }}{{ end }}</p>
+    <p><strong>{{ .L.T "auth.account.language" }}:</strong> {{ .Data.User.Language }}</p>
+    <p><strong>{{ .L.T "auth.account.timezone" }}:</strong> {{ .Data.User.Timezone }}</p>
+    <p><strong>{{ .L.T "auth.account.twofa" }}:</strong> {{ if .Data.User.TOTPEnabled }}{{ .L.T "auth.account.twofa_on" }}{{ else }}{{ .L.T "auth.account.twofa_off" }}{{ end }}</p>
+    <div class="cluster">
+      <a class="btn" href="/account/password">{{ .L.T "auth.account.password_link" }}</a>
+      <a class="btn" href="/account/2fa">{{ .L.T "auth.account.twofa_link" }}</a>
+      {{- if .Data.User.IsAdmin }}<a class="btn" href="/admin/users">{{ .L.T "auth.admin_users.title" }}</a>{{ end }}
+    </div>
+    <form method="post" action="/logout">
+      <button class="btn btn--danger" type="submit">{{ icon "log-out" }}<span>{{ .L.T "auth.account.logout" }}</span></button>
+    </form>
+  </div>
+  <section class="card stack">
+    <h2>{{ .L.T "auth.account.sessions" }}</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ .L.T "auth.account.session_ip" }}</th>
+            <th>{{ .L.T "auth.account.session_created" }}</th>
+            <th>{{ .L.T "auth.account.actions" }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .Data.Sessions }}
+          <tr>
+            <td>{{ .IP }}{{ if eq .ID $.Data.CurrentSessionID }} <span class="pill pill--info">{{ $.L.T "auth.account.session_current" }}</span>{{ end }}</td>
+            <td>{{ $.L.DateTime .CreatedAt }}</td>
+            <td>
+              <form method="post" action="/account/sessions/revoke">
+                <input type="hidden" name="session_id" value="{{ .ID }}">
+                <button class="btn" type="submit">{{ $.L.T "auth.account.revoke" }}</button>
+              </form>
+            </td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{{- end }}
