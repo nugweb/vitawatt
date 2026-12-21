@@ -1,0 +1,149 @@
+/* Home status, energy flow diagram and live-update helpers. Tokens only. */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.home-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--ok-ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.home-status--warn {
+  border-left-color: var(--warn-ink);
+}
+.home-status--danger {
+  border-left-color: var(--danger-ink);
+}
+.home-status__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.home-status__sentence {
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  font-weight: 600;
+}
+.home-status__meta {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.flow-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.flow-figure {
+  margin: 0;
+}
+.flow {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.flow-node rect {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.flow-node__title {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.flow-node--solar rect {
+  fill: var(--solar-tint);
+  stroke: var(--solar-ink);
+}
+.flow-node--solar .flow-node__title {
+  fill: var(--solar-ink);
+}
+.flow-node--battery rect {
+  fill: var(--battery-tint);
+  stroke: var(--battery-ink);
+}
+.flow-node--battery .flow-node__title {
+  fill: var(--battery-ink);
+}
+.flow-node--grid rect {
+  fill: var(--grid-tint);
+  stroke: var(--grid-ink);
+}
+.flow-node--grid .flow-node__title {
+  fill: var(--grid-ink);
+}
+.flow-node--load rect {
+  fill: var(--load-tint);
+  stroke: var(--load-ink);
+}
+.flow-node--load .flow-node__title {
+  fill: var(--load-ink);
+}
+.flow-edge {
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.25;
+  stroke-dasharray: 6 6;
+}
+.flow-edge--solar {
+  stroke: var(--solar-fill);
+}
+.flow-edge--load {
+  stroke: var(--load-fill);
+}
+.flow-edge--battery {
+  stroke: var(--battery-fill);
+}
+.flow-edge--grid {
+  stroke: var(--grid-fill);
+}
+.flow-edge--active {
+  opacity: 1;
+  animation: flow-dash 2.4s linear infinite;
+}
+.flow-edge--slow {
+  animation-duration: 2.4s;
+}
+.flow-edge--medium {
+  animation-duration: 1.2s;
+}
+.flow-edge--fast {
+  animation-duration: 0.6s;
+}
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.flow-edge__label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.flow-arrow--solar {
+  fill: var(--solar-fill);
+}
+.flow-arrow--battery {
+  fill: var(--battery-fill);
+}
+.flow-arrow--grid {
+  fill: var(--grid-fill);
+}
+.flow-arrow--load {
+  fill: var(--load-fill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-edge--active {
+    animation: none;
+  }
+}

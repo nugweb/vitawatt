@@ -12,7 +12,11 @@
   <link rel="stylesheet" href="{{ asset "css/base.css" }}">
   <link rel="stylesheet" href="{{ asset "css/components.css" }}">
   <link rel="stylesheet" href="{{ asset "css/app.css" }}">
+  <link rel="stylesheet" href="{{ asset "css/flow.css" }}">
   <script src="{{ asset "js/ui.js" }}" defer></script>
+  {{- range .Scripts }}
+  <script src="{{ asset . }}" defer></script>
+  {{- end }}
 </head>
 <body>
   <a class="skip-link" href="#main">{{ .L.T "a11y.skip_to_content" }}</a>

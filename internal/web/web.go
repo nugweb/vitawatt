@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/auth"
+	"github.com/OWNER/vitawatt/internal/status"
 )
 
 // Options configures the web layer.
@@ -19,6 +20,11 @@ type Options struct {
 	// TrustedProxies are the reverse proxy CIDRs whose forwarded headers are
 	// trusted. Empty means all forwarded headers are ignored.
 	TrustedProxies []netip.Prefix
+	// Home supplies current readings for the dashboard. Nil shows the empty
+	// state; tests and the demo server provide a source.
+	Home status.Source
+	// HomeRefresh controls how often SSE pushes updated status. Default 1s.
+	HomeRefresh time.Duration
 }
 
 // Web holds what handlers share.

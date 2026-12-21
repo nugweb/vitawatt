@@ -41,6 +41,7 @@ type Page struct {
 	Current string
 	Banners []Banner
 	CSRF    string
+	Scripts []string
 	Data    any
 }
 
@@ -105,6 +106,7 @@ func (r *Renderer) funcs() template.FuncMap {
 			markup := `<svg class="` + cls + `" aria-hidden="true" focusable="false"><use href="` + href + `#` + name + `"></use></svg>`
 			return template.HTML(markup), nil //nolint:gosec // name and classes are validated above, href is escaped
 		},
+		"flowClass": flowClasses,
 		"dict": func(kv ...any) (map[string]any, error) {
 			if len(kv)%2 != 0 {
 				return nil, fmt.Errorf("dict needs an even number of arguments")

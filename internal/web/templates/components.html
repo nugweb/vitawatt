@@ -27,8 +27,8 @@
     <h3 class="card__title" id="{{ .ID }}-title">{{ icon .Icon "stat__icon" }}<span>{{ .Title }}</span></h3>
     {{- if .Term }}{{ template "help" (dict "L" .L "Term" .Term "ID" (printf "%s-help" .ID)) }}{{ end }}
   </div>
-  <p class="stat__value"><span class="num">{{ .Value }}</span><span class="stat__unit">{{ .Unit }}</span></p>
-  <p class="stat__caption">{{ .Caption }}</p>
+  <p class="stat__value"><span class="num" data-field="value">{{ .Value }}</span><span class="stat__unit" data-field="unit">{{ .Unit }}</span></p>
+  <p class="stat__caption" data-field="caption">{{ .Caption }}</p>
 </section>
 {{- end }}
 

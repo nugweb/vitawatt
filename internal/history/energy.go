@@ -1,10 +1,13 @@
 package history
 
 import (
+	"context"
 	"math"
 	"time"
 
+	"github.com/OWNER/vitawatt/internal/driver"
 	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/OWNER/vitawatt/internal/store"
 )
 
 // Sampling interval assumed when the caller sets none. Gaps longer than three
@@ -91,6 +94,44 @@ func inverterBatteryExtractor(v map[metric.ID]float64) (float64, bool) {
 		return 0, false
 	}
 	return (charge - disch) * volt, true
+}
+
+// Totals holds the integrated energy streams for an arbitrary time range.
+type Totals struct {
+	Production       Energy
+	Consumption      Energy
+	BatteryCharge    Energy
+	BatteryDischarge Energy
+	GridImport       Energy
+}
+
+// EnergyBetween integrates the stored samples in [from, to) using the same
+// trapezoid rules as the hourly and daily summaries. It is meant for the
+// current, not-yet-rolled-up part of a day.
+func EnergyBetween(ctx context.Context, db *store.DB, from, to time.Time, origin driver.Origin, interval time.Duration) (Totals, error) {
+	if !to.After(from) {
+		return Totals{}, nil
+	}
+	origin, err := databaseOrigin(ctx, db, origin)
+	if err != nil {
+		return Totals{}, err
+	}
+	rows, err := loadSamples(ctx, db, origin, from.UTC().UnixMilli(), to.UTC().UnixMilli())
+	if err != nil {
+		return Totals{}, err
+	}
+	prev, err := previousSamples(ctx, db, origin, from.UTC().UnixMilli())
+	if err != nil {
+		return Totals{}, err
+	}
+	e := integrateEnergies(rows, prev, interval)
+	return Totals{
+		Production:       energyOf(e.production),
+		Consumption:      energyOf(e.consumption),
+		BatteryCharge:    energyOf(e.batteryCharge),
+		BatteryDischarge: energyOf(e.batteryDischarge),
+		GridImport:       energyOf(e.gridImport),
+	}, nil
 }
 
 // gridExtractor derives grid import power from the inverter's own readings:

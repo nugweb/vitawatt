@@ -125,7 +125,7 @@ func authErrorKey(err error) string {
 func safeNext(next string) string {
 	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
 		strings.ContainsAny(next, "\\\r\n") {
-		return "/account"
+		return "/"
 	}
 	return next
 }
@@ -149,6 +149,12 @@ func (w *Web) registerAuthRoutes(rt *Router) error {
 		{"POST /logout", PolicyLogin, http.HandlerFunc(w.handleLogout)},
 		{"GET /reset", PolicyPublic, http.HandlerFunc(w.handleResetGet)},
 		{"POST /reset", PolicyPublic, http.HandlerFunc(w.handleResetPost)},
+		{"GET /events/stream", PolicyLogin, w.authed(func(wr http.ResponseWriter, r *http.Request, _ auth.User, _ auth.Session) {
+			w.handleHomeStream(wr, r)
+		})},
+		{"GET /learn", PolicyLogin, w.authed(func(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
+			w.handleLearn(wr, r, user)
+		})},
 		{"GET /account", PolicyLogin, w.authed(w.handleAccount)},
 		{"GET /account/password", PolicyLogin, w.authed(w.handlePasswordGet)},
 		{"POST /account/password", PolicyLogin, w.authed(w.handlePasswordPost)},
@@ -194,8 +200,8 @@ func (w *Web) handleIndex(wr http.ResponseWriter, r *http.Request) {
 		http.Redirect(wr, r, "/setup", http.StatusFound)
 		return
 	}
-	if _, _, err := w.currentUser(r); err == nil {
-		http.Redirect(wr, r, "/account", http.StatusFound)
+	if user, _, err := w.currentUser(r); err == nil {
+		w.renderHome(wr, r, user)
 		return
 	}
 	http.Redirect(wr, r, "/login", http.StatusFound)
@@ -240,7 +246,7 @@ func (w *Web) handleSetupPost(wr http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.startSession(wr, r, user)
-	http.Redirect(wr, r, "/account", http.StatusSeeOther)
+	http.Redirect(wr, r, "/", http.StatusSeeOther)
 }
 
 func (w *Web) startSession(wr http.ResponseWriter, r *http.Request, user auth.User) {
@@ -265,7 +271,7 @@ func (w *Web) handleLoginGet(wr http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, _, err := w.currentUser(r); err == nil {
-		http.Redirect(wr, r, "/account", http.StatusFound)
+		http.Redirect(wr, r, "/", http.StatusFound)
 		return
 	}
 	next := safeNext(r.URL.Query().Get("next"))
@@ -306,7 +312,7 @@ func (w *Web) handleLoginPost(wr http.ResponseWriter, r *http.Request) {
 	}
 	target := next
 	if target == "/login" {
-		target = "/account"
+		target = "/"
 	}
 	http.Redirect(wr, r, target, http.StatusSeeOther) //nolint:gosec // target comes from safeNext, which only allows local paths
 }

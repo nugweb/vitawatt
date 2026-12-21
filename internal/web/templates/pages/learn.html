@@ -1,0 +1,16 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "learn.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "learn.intro" }}</p>
+  </div>
+  <div class="grid-cards">
+    {{- range .Data.Terms }}
+    <article class="card stack">
+      <h2>{{ $.L.TermName . }}</h2>
+      <p>{{ $.L.TermMeaning . }}</p>
+    </article>
+    {{- end }}
+  </div>
+</section>
+{{- end }}

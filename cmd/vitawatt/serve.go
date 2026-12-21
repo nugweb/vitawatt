@@ -15,6 +15,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/config"
 	"github.com/OWNER/vitawatt/internal/server"
+	"github.com/OWNER/vitawatt/internal/status"
 	"github.com/OWNER/vitawatt/internal/store"
 	"github.com/OWNER/vitawatt/internal/version"
 	"github.com/OWNER/vitawatt/internal/web"
@@ -51,7 +52,12 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 	if _, err := authSvc.EnsureSetupToken(ctx, log, setupBaseURL(cfg.Listen), time.Now()); err != nil {
 		return err
 	}
-	handler, err := router(cfg, log, authSvc)
+	homeSource, stopCollector, err := startDemoCollector(ctx, cfg, db, log)
+	if err != nil {
+		return err
+	}
+	defer stopCollector()
+	handler, err := routerWithSource(cfg, log, authSvc, homeSource)
 	if err != nil {
 		return err
 	}
@@ -70,9 +76,13 @@ func setupBaseURL(listen string) string {
 }
 
 func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.Handler, error) {
+	return routerWithSource(cfg, log, authSvc, nil)
+}
+
+func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Service, homeSource status.Source) (http.Handler, error) {
 	webRouter, err := web.NewRouter(web.Options{
 		Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc,
-		TrustedProxies: cfg.TrustedProxies,
+		TrustedProxies: cfg.TrustedProxies, Home: homeSource,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("set up web layer: %w", err)

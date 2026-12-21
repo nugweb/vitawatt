@@ -195,7 +195,7 @@ func TestSetupRedirectTokenFlowAndInsecureBanner(t *testing.T) {
 		"token": {token}, "username": {"admin"}, "display_name": {"Boss"},
 		"password": {"correct horse battery"}, "language": {"id"}, "timezone": {"Asia/Jakarta"},
 	})
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/account" {
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
 		t.Fatalf("setup POST = %d %q body=%s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
 	}
 	cookie := findCookie(rec, "vw_session")
@@ -277,7 +277,7 @@ func TestLoginCookiesRotationAndUniformFailure(t *testing.T) {
 	rec := h.request(http.MethodPost, "http://example.test/login", url.Values{
 		"username": {"admin"}, "password": {"correct horse battery"},
 	})
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/account" {
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
 		t.Fatalf("HTTP login = %d %q body=%s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
 	}
 	httpCookie := findCookie(rec, "vw_session")
