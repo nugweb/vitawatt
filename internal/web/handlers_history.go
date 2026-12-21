@@ -44,6 +44,7 @@ type historyChartView struct {
 	ID      string
 	Title   string
 	Summary string
+	Source  string
 	SVG     template.HTML
 	Rows    []tableRow
 }
@@ -103,29 +104,67 @@ func (w *Web) handleHistory(wr http.ResponseWriter, r *http.Request, user auth.U
 		})
 	}
 
-	specs := []struct {
+	type historySpec struct {
 		metric metric.ID
 		title  string
 		class  string
+		source string
 		format func(float64) string
-	}{
-		{metric.PVPower, "history.metric.production", "solar", func(v float64) string { return p.L.Power(v) }},
-		{metric.OutputPower, "history.metric.consumption", "load", func(v float64) string { return p.L.Power(v) }},
-		{metric.InvBattSOC, "history.metric.soc", "battery", func(v float64) string { return p.L.Quantity(v, 0, "%") }},
 	}
-	var lastResolution history.Resolution
-	for _, spec := range specs {
-		res, err := history.History(r.Context(), db, history.HistoryOptions{
-			Metric: spec.metric, From: from, To: to, Origin: origin,
+	specs := []historySpec{
+		{metric.PVPower, "history.metric.production", "solar", "", func(v float64) string { return p.L.Power(v) }},
+		{metric.OutputPower, "history.metric.consumption", "load", "", func(v float64) string { return p.L.Power(v) }},
+	}
+	// Battery SOC prefers the BMS because a BMS-only setup has no inverter SOC.
+	// Fall back to the inverter value and state which source was used.
+	socRes, err := history.History(r.Context(), db, history.HistoryOptions{
+		Metric: metric.BMSSOC, From: from, To: to, Origin: origin,
+	})
+	if err != nil {
+		w.opts.Log.Error("history chart", "metric", metric.BMSSOC, "err", err)
+		w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
+		return
+	}
+	socSource := "history.soc_source.bms"
+	if len(socRes.Points) == 0 {
+		socRes, err = history.History(r.Context(), db, history.HistoryOptions{
+			Metric: metric.InvBattSOC, From: from, To: to, Origin: origin,
 		})
 		if err != nil {
-			w.opts.Log.Error("history chart", "metric", spec.metric, "err", err)
+			w.opts.Log.Error("history chart", "metric", metric.InvBattSOC, "err", err)
 			w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
 			return
 		}
+		socSource = "history.soc_source.inverter"
+	}
+	specs = append(specs, historySpec{
+		metric: metric.BMSSOC, title: "history.metric.soc", class: "battery", source: socSource,
+		format: func(v float64) string { return p.L.Quantity(v, 0, "%") },
+	})
+	// Keep the selected SOC result instead of querying the metric again.
+	socResult := socRes
+	var lastResolution history.Resolution
+	for _, spec := range specs {
+		var res history.HistoryResult
+		if spec.class == "battery" {
+			res = socResult
+		} else {
+			res, err = history.History(r.Context(), db, history.HistoryOptions{
+				Metric: spec.metric, From: from, To: to, Origin: origin,
+			})
+			if err != nil {
+				w.opts.Log.Error("history chart", "metric", spec.metric, "err", err)
+				w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
+				return
+			}
+		}
 		lastResolution = res.Resolution
 		points := chartPoints(res, from, to)
-		view.Charts = append(view.Charts, buildHistoryChart(p.L, spec.title, spec.class, points, res, spec.format))
+		chartView := buildHistoryChart(p.L, spec.title, spec.class, points, res, spec.format)
+		if spec.source != "" {
+			chartView.Source = p.L.T(spec.source)
+		}
+		view.Charts = append(view.Charts, chartView)
 	}
 
 	// Grid outage comes from the summaries' dedicated column.
@@ -330,6 +369,7 @@ type i18nLocalizer interface {
 	Energy(wh float64) string
 	Power(w float64) string
 	Date(time.Time) string
+	Time(time.Time) string
 	DateTime(time.Time) string
 	Duration(time.Duration) string
 }

@@ -188,3 +188,36 @@ func List(ctx context.Context, db *store.DB, f Filter) ([]Event, error) {
 	}
 	return out, nil
 }
+
+// ListOverlapping returns events whose episode overlaps [from, to), including
+// ongoing conditions that started before from. Ordered newest first.
+func ListOverlapping(ctx context.Context, db *store.DB, from, to time.Time, limit int) ([]Event, error) {
+	if db == nil {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 200
+	}
+	if limit > 1000 {
+		limit = 1000
+	}
+	rows, err := db.QueryContext(ctx,
+		selectColumns+` WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?) ORDER BY started_at DESC, id DESC LIMIT ?`,
+		to.UTC().UnixMilli(), from.UTC().UnixMilli(), limit)
+	if err != nil {
+		return nil, fmt.Errorf("events: list overlapping: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Event
+	for rows.Next() {
+		ev, err := scanEvent(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ev)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("events: list overlapping: %w", err)
+	}
+	return out, nil
+}

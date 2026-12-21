@@ -333,3 +333,20 @@ func TestDisconnectedDeviceEventAndReconnect(t *testing.T) {
 		}
 	}
 }
+
+func TestEventRestoreDurationUsesReaderFormat(t *testing.T) {
+	b := i18n.MustDefault()
+	at := time.Date(2026, 6, 21, 12, 45, 0, 0, time.UTC)
+	ev := Event{
+		Code: CodeGridRestored, Level: LevelInfo, StartedAt: at,
+		Params: map[string]any{"duration_seconds": 7200.0},
+	}
+	en := Sentence(b.For("en", time.UTC), ev)
+	id := Sentence(b.For("id", time.UTC), ev)
+	if !strings.Contains(en, "2 hours") || strings.Contains(en, "h0m") {
+		t.Errorf("en restore sentence = %q", en)
+	}
+	if !strings.Contains(id, "2 jam") || strings.Contains(id, "h0m") {
+		t.Errorf("id restore sentence = %q", id)
+	}
+}

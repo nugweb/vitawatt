@@ -8,3 +8,4 @@ events.code.
 events.sensor.
 events.level.
 settings.notice.
+battery.trend.range.

@@ -24,7 +24,7 @@ func Sentence(l i18n.Localizer, ev Event) string {
 	case CodeGridOutage, CodeBatteryFull:
 		return l.T("events.code."+ev.Code, args...)
 	case CodeGridRestored:
-		args = append(args, "duration", eventDuration(l, ev))
+		args = append(args, "duration", l.Duration(eventDuration(l, ev)))
 		return l.T("events.code."+ev.Code, args...)
 	case CodeBatteryLow:
 		args = append(args, "soc", l.Quantity(numParam(ev.Params, "soc"), 0, "%"))
@@ -57,7 +57,7 @@ func Sentence(l i18n.Localizer, ev Event) string {
 	case CodeDeviceConnected:
 		args = append(args,
 			"device", strParam(ev.Params, "device"),
-			"duration", eventDuration(l, ev))
+			"duration", l.Duration(eventDuration(l, ev)))
 		return l.T("events.code."+ev.Code, args...)
 	case CodeSettingChanged:
 		args = append(args,

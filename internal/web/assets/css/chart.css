@@ -154,3 +154,246 @@
 .stat-row__label {
   color: var(--muted);
 }
+
+/* Multi-series trend charts: axes, signed areas, thresholds, event bands and
+   point markers. All colors come from tokens.css. */
+.chart {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+.chart-axis-label {
+  fill: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.chart-zero {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.chart-threshold {
+  stroke: var(--danger-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 5;
+}
+.chart-threshold--warn {
+  stroke: var(--warn-ink);
+}
+.chart-threshold-label {
+  fill: var(--danger-ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+.chart-threshold-label--warn {
+  fill: var(--warn-ink);
+}
+.chart-band {
+  fill: var(--info-tint);
+  fill-opacity: 0.35;
+  stroke: var(--info-ink);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+.chart-band--grid_outage,
+.chart-band--grid_restored {
+  fill: var(--grid-tint);
+  stroke: var(--grid-ink);
+  stroke-dasharray: 2 3;
+}
+.chart-band--battery_low,
+.chart-band--cell_imbalance,
+.chart-band--high_temp {
+  fill: var(--warn-tint);
+  stroke: var(--warn-ink);
+  stroke-dasharray: 7 3;
+}
+.chart-band--battery_critical,
+.chart-band--device_disconnected,
+.chart-band--device_connected,
+.chart-band--bms_protection,
+.chart-band--inverter_fault {
+  fill: var(--danger-tint);
+  stroke: var(--danger-ink);
+  stroke-dasharray: 1 3;
+}
+.chart-band--battery_full {
+  fill: var(--battery-tint);
+  stroke: var(--battery-ink);
+  stroke-dasharray: 9 3;
+}
+.chart-hatch-bg {
+  fill: var(--load-tint);
+}
+.chart-hatch-line {
+  stroke: var(--load-ink);
+  stroke-width: 2;
+}
+.chart-area {
+  stroke: none;
+}
+.chart-area--charge {
+  fill: var(--battery-fill);
+  fill-opacity: 0.25;
+}
+.chart-line--soc,
+.chart-line--voltage,
+.chart-line--cells,
+.chart-line--soh,
+.chart-line--cycles,
+.chart-line--current {
+  stroke: var(--battery-ink);
+}
+.chart-line--power {
+  stroke: var(--info-ink);
+}
+.chart-line--temp-mosfet,
+.chart-line--temp-balancer,
+.chart-line--temp-pack1,
+.chart-line--temp-pack2 {
+  stroke: var(--warn-ink);
+}
+.chart-point--soc,
+.chart-point--voltage,
+.chart-point--cells,
+.chart-point--soh,
+.chart-point--cycles,
+.chart-point--current {
+  stroke: var(--battery-ink);
+}
+.chart-point--power {
+  stroke: var(--info-ink);
+}
+.chart-point--temp-mosfet,
+.chart-point--temp-balancer,
+.chart-point--temp-pack1,
+.chart-point--temp-pack2 {
+  stroke: var(--warn-ink);
+}
+.chart-line--dashed {
+  stroke-dasharray: 8 5;
+}
+.chart-line--dotted {
+  stroke-dasharray: 2 4;
+}
+.chart-line--dashdot {
+  stroke-dasharray: 9 4 2 4;
+}
+.chart-marker {
+  stroke-width: 1;
+}
+.chart-marker--grid_outage,
+.chart-marker--grid_restored {
+  fill: var(--grid-ink);
+  stroke: var(--grid-ink);
+}
+.chart-marker--battery_low,
+.chart-marker--cell_imbalance,
+.chart-marker--inverter_warning {
+  fill: var(--warn-ink);
+  stroke: var(--warn-ink);
+}
+.chart-marker--battery_critical,
+.chart-marker--bms_protection,
+.chart-marker--inverter_fault {
+  fill: var(--danger-ink);
+  stroke: var(--danger-ink);
+}
+.chart-marker--battery_full {
+  fill: var(--battery-ink);
+  stroke: var(--battery-ink);
+}
+.chart-marker--high_temp {
+  fill: var(--solar-ink);
+  stroke: var(--solar-ink);
+}
+.chart-marker--device_disconnected {
+  fill: var(--load-ink);
+  stroke: var(--load-ink);
+}
+.chart-marker--device_connected {
+  fill: var(--ok-ink);
+  stroke: var(--ok-ink);
+}
+.chart-marker--outline {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-marker-shape--ring.chart-marker--outline {
+  stroke-width: 2.6;
+}
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.trend-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.trend-swatch {
+  display: inline-block;
+  width: 1.5rem;
+  flex: none;
+  border-top: 2px solid var(--accent);
+}
+.trend-swatch--soc,
+.trend-swatch--current,
+.trend-swatch--cells,
+.trend-swatch--soh,
+.trend-swatch--cycles {
+  border-top-color: var(--battery-ink);
+}
+.trend-swatch--power {
+  border-top-color: var(--info-ink);
+}
+.trend-swatch--temp {
+  border-top-color: var(--warn-ink);
+}
+.trend-swatch--dashed {
+  border-top-style: dashed;
+}
+.trend-swatch--dotted {
+  border-top-style: dotted;
+}
+.trend-swatch--dashdot {
+  border-top-style: dashed;
+  border-top-width: 3px;
+}
+.trend-swatch--threshold {
+  border-top: 2px dashed var(--danger-ink);
+}
+.trend-swatch--threshold-warn {
+  border-top: 2px dashed var(--warn-ink);
+}
+.trend-swatch--charge {
+  height: 0.75rem;
+  border: 1px solid var(--battery-ink);
+  background: var(--battery-tint);
+}
+.trend-swatch--discharge {
+  height: 0.75rem;
+  border: 1px dashed var(--load-ink);
+  background: var(--load-tint);
+}
+
+.chart-card__source {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 40rem) {
+  .chart-axis-text,
+  .chart-axis-label,
+  .chart-threshold-label,
+  .chart-empty {
+    font-size: 28px;
+  }
+}

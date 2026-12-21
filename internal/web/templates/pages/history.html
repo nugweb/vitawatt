@@ -17,6 +17,7 @@
   <section class="card chart-card" aria-labelledby="{{ .ID }}-heading">
     <h2 id="{{ .ID }}-heading">{{ .Title }}</h2>
     <p class="chart-card__summary">{{ .Summary }}</p>
+    {{- if .Source }}<p class="chart-card__source">{{ .Source }}</p>{{ end }}
     <div class="chart-wrap" data-chart>
       {{ .SVG }}
       <div class="chart-tooltip" data-chart-tip hidden></div>

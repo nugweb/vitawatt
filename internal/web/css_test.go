@@ -165,7 +165,7 @@ var (
 )
 
 func TestComponentCSSHasNoLiteralColors(t *testing.T) {
-	for _, name := range []string{"css/base.css", "css/components.css", "css/app.css"} {
+	for _, name := range []string{"css/base.css", "css/components.css", "css/app.css", "css/chart.css"} {
 		css := cssComment.ReplaceAllString(readAsset(t, name), "")
 		if m := literalColor.FindString(css); m != "" {
 			t.Errorf("%s contains the literal color %q; use a token from tokens.css", name, m)
@@ -175,7 +175,7 @@ func TestComponentCSSHasNoLiteralColors(t *testing.T) {
 
 func TestForbiddenVisualPatterns(t *testing.T) {
 	banned := []string{"linear-gradient(", "radial-gradient(", "conic-gradient(", "backdrop-filter", "text-shadow"}
-	for _, name := range []string{"css/tokens.css", "css/base.css", "css/components.css", "css/app.css"} {
+	for _, name := range []string{"css/tokens.css", "css/base.css", "css/components.css", "css/app.css", "css/chart.css"} {
 		css := cssComment.ReplaceAllString(readAsset(t, name), "")
 		for _, b := range banned {
 			if strings.Contains(css, b) {
@@ -213,7 +213,7 @@ func TestMotionRespectsReducedMotionPreference(t *testing.T) {
 func TestNoFixedWidthsThatBreakPhones(t *testing.T) {
 	// Outside media queries, no min-width may exceed a 360 px phone.
 	re := regexp.MustCompile(`min-width:\s*(\d+)px`)
-	for _, name := range []string{"css/base.css", "css/components.css", "css/app.css"} {
+	for _, name := range []string{"css/base.css", "css/components.css", "css/app.css", "css/chart.css"} {
 		css := cssComment.ReplaceAllString(readAsset(t, name), "")
 		for _, m := range re.FindAllStringSubmatch(css, -1) {
 			if n, _ := strconv.Atoi(m[1]); n > 340 {

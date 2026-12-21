@@ -65,6 +65,139 @@
       {{- if .Data.BalancingSentence }}<p><strong>{{ .L.T "battery.balancing" }}:</strong> {{ .Data.BalancingSentence }}</p>{{ end }}
     </section>
     {{- end }}
+
+    <section class="section stack" aria-labelledby="battery-trend-heading">
+      <div class="page-head">
+        <h2 id="battery-trend-heading">{{ .L.T "battery.trend.heading" }}</h2>
+        <p class="page-head__lead">{{ .L.T "battery.trend.intro" }}</p>
+      </div>
+
+      <nav class="range-tabs" aria-label="{{ .L.T "battery.trend.range_label" }}">
+        {{- range .Data.Trend.Ranges }}
+        <a class="btn" href="{{ .Href }}"{{ if .Active }} aria-current="true"{{ end }}>{{ .Label }}</a>
+        {{- end }}
+      </nav>
+
+      {{- range .Data.Trend.Charts }}
+      <section class="card chart-card" aria-labelledby="{{ .ID }}-heading">
+        <h2 id="{{ .ID }}-heading">{{ .Title }}</h2>
+        {{- if .Summary }}<p class="chart-card__summary">{{ .Summary }}</p>{{ end }}
+        {{- if .Source }}<p class="chart-card__source">{{ .Source }}</p>{{ end }}
+        {{- if .Stats }}
+        <ul class="stat-list">
+          {{- range .Stats }}
+          <li class="stat-row"><span class="stat-row__label">{{ .Label }}</span><span class="num">{{ .Value }}</span></li>
+          {{- end }}
+        </ul>
+        {{- end }}
+        {{- if .Legend }}
+        <ul class="trend-legend" aria-label="{{ $.L.T "battery.trend.legend_label" }}">
+          {{- range .Legend }}
+          <li class="trend-legend__item"><span class="trend-swatch {{ .Class }}"></span><span>{{ .Label }}</span></li>
+          {{- end }}
+        </ul>
+        {{- end }}
+        {{- if .HasSVG }}
+        <div class="chart-wrap" data-chart>
+          {{ .SVG }}
+          <div class="chart-tooltip" data-chart-tip hidden></div>
+        </div>
+        {{- end }}
+        {{- if .Rows }}
+        <details>
+          <summary>{{ $.L.T "history.table.summary" }}</summary>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ $.L.T "history.table.time" }}</th>
+                  <th scope="col" class="num">{{ $.L.T "history.table.value" }}</th>
+                  <th scope="col" class="num">{{ $.L.T "battery.trend.table.range" }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{- range .Rows }}
+                <tr>
+                  <td>{{ .Time }}</td>
+                  <td class="num">{{ .Value }}</td>
+                  <td class="num">{{ .Range }}</td>
+                </tr>
+                {{- end }}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        {{- end }}
+        {{- range .Children }}
+        <div class="stack">
+          <h3>{{ .Title }}</h3>
+          {{- if .Summary }}<p class="chart-card__summary">{{ .Summary }}</p>{{ end }}
+          {{- if .HasSVG }}
+          <div class="chart-wrap" data-chart>
+            {{ .SVG }}
+            <div class="chart-tooltip" data-chart-tip hidden></div>
+          </div>
+          {{- end }}
+          {{- if .Rows }}
+          <details>
+            <summary>{{ $.L.T "history.table.summary" }}</summary>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ $.L.T "history.table.time" }}</th>
+                    <th scope="col" class="num">{{ $.L.T "history.table.value" }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{- range .Rows }}
+                  <tr>
+                    <td>{{ .Time }}</td>
+                    <td class="num">{{ .Value }}</td>
+                  </tr>
+                  {{- end }}
+                </tbody>
+              </table>
+            </div>
+          </details>
+          {{- end }}
+        </div>
+        {{- end }}
+      </section>
+      {{- end }}
+
+      {{- if not .Data.Trend.Charts }}
+      <p class="card">{{ .L.T "history.chart.no_data" }}</p>
+      {{- end }}
+
+      <section class="card stack" aria-labelledby="battery-trend-events-heading">
+        <h2 id="battery-trend-events-heading">{{ .L.T "battery.trend.events_heading" }}</h2>
+        {{- if not .Data.Trend.HasEvents }}
+        <p>{{ .L.T "battery.trend.events_none" }}</p>
+        {{- else }}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">{{ .L.T "events.table.time" }}</th>
+                <th scope="col">{{ .L.T "events.table.event" }}</th>
+                <th scope="col">{{ .L.T "battery.trend.event_duration_label" }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{- range .Data.Trend.Events }}
+              <tr>
+                <td>{{ .Time }}</td>
+                <td>{{ template "pill" (dict "Level" .PillLevel "Icon" .Icon "Text" .LevelLabel) }} {{ .Sentence }}</td>
+                <td>{{ .Duration }}</td>
+              </tr>
+              {{- end }}
+            </tbody>
+          </table>
+        </div>
+        {{- end }}
+      </section>
+    </section>
   {{- end }}
 </section>
 {{- end }}

@@ -18,7 +18,9 @@ type Point struct {
 	Valid bool
 }
 
-// Options configures one chart.
+// Options configures one chart. The legacy single-series fields (Points,
+// Min, Max, Format, Kind) keep working; Series and Axes enable multi-series
+// charts with thresholds, event bands and event markers.
 type Options struct {
 	ID          string
 	Title       string
@@ -31,6 +33,15 @@ type Options struct {
 	Format      func(float64) string
 	FormatTime  func(time.Time) string
 	EmptyText   string
+
+	Series     []Series
+	Axes       []Axis
+	Thresholds []Threshold
+	Bands      []Band
+	Markers    []Marker
+	Start      time.Time
+	End        time.Time
+	ZeroBase   bool
 }
 
 const (
@@ -46,6 +57,9 @@ const (
 func Render(opt Options) string {
 	if opt.ID == "" {
 		opt.ID = "chart"
+	}
+	if len(opt.Series) > 0 {
+		return renderSeries(opt)
 	}
 	format := opt.Format
 	if format == nil {

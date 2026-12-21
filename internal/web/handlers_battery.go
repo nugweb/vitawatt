@@ -44,6 +44,7 @@ type batteryView struct {
 	HasSwitches       bool
 	Switches          []batteryStatView
 	BalancingSentence string
+	Trend             batteryTrendView
 }
 
 func (w *Web) latestValues(ctx context.Context) (map[metric.ID]float64, time.Time, error) {
@@ -79,6 +80,23 @@ func (w *Web) latestValues(ctx context.Context) (map[metric.ID]float64, time.Tim
 }
 
 func (w *Web) handleBattery(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
+	rangeKey := r.URL.Query().Get("range")
+	if rangeKey == "" {
+		rangeKey = "24h"
+	}
+	var def batteryTrendRangeDef
+	rangeOK := false
+	for _, candidate := range batteryTrendRanges {
+		if candidate.Key == rangeKey {
+			def = candidate
+			rangeOK = true
+			break
+		}
+	}
+	if !rangeOK {
+		w.renderError(wr, r, user, http.StatusBadRequest, "battery.trend.bad_range")
+		return
+	}
 	values, now, err := w.latestValues(r.Context())
 	if err != nil {
 		w.opts.Log.Error("battery snapshot", "err", err)
@@ -88,10 +106,23 @@ func (w *Web) handleBattery(wr http.ResponseWriter, r *http.Request, user auth.U
 	p := w.r.NewPage(r, w.opts.Location, "battery.title")
 	p.Current = "battery"
 	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
+	p.Scripts = []string{"js/chart.js"}
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}
-	p.Data = buildBatteryView(p.L, values, now, w.opts.Location)
+	view := buildBatteryView(p.L, values, now, w.opts.Location)
+	if view.HasBattery {
+		wallNow := time.Now()
+		from := wallNow.Add(-def.Duration)
+		trend, err := w.buildBatteryTrend(r.Context(), p.L, values, wallNow, rangeKey, from, wallNow)
+		if err != nil {
+			w.opts.Log.Error("battery trend", "err", err)
+			w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
+			return
+		}
+		view.Trend = trend
+	}
+	p.Data = view
 	w.r.Render(wr, http.StatusOK, "battery", p)
 }
 

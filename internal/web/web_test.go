@@ -183,7 +183,7 @@ func TestNoExternalRequests(t *testing.T) {
 	if m := external.FindString(page); m != "" {
 		t.Errorf("page references an external host: %q", m)
 	}
-	for _, name := range []string{"css/tokens.css", "css/base.css", "css/components.css", "css/app.css", "js/ui.js"} {
+	for _, name := range []string{"css/tokens.css", "css/base.css", "css/components.css", "css/app.css", "css/chart.css", "js/ui.js", "js/chart.js"} {
 		src := cssComment.ReplaceAllString(readAsset(t, name), "")
 		if regexp.MustCompile(`https?://|@import`).MatchString(src) {
 			t.Errorf("%s makes or allows an external request", name)
