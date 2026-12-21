@@ -11,6 +11,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/i18n"
+	"github.com/OWNER/vitawatt/internal/settings"
 	"github.com/OWNER/vitawatt/internal/web/middleware"
 )
 
@@ -86,7 +87,13 @@ func NewRouter(opts Options) (*Router, error) {
 		return nil, err
 	}
 	r.AllowQueryOverrides = opts.Dev
-	w := &Web{opts: opts, assets: assets, r: r, auth: opts.Auth}
+	inverter := opts.InverterSettings
+	if inverter == nil && opts.Auth != nil && opts.Auth.DB() != nil {
+		inverter = settings.NewService(settings.Options{
+			DB: opts.Auth.DB(), Auth: opts.Auth, Log: opts.Log, Now: opts.Auth.Now,
+		})
+	}
+	w := &Web{opts: opts, assets: assets, r: r, auth: opts.Auth, inverter: inverter}
 
 	rt := &Router{
 		opts:  opts,

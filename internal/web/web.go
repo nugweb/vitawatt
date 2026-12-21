@@ -7,6 +7,7 @@ import (
 
 	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/device"
+	"github.com/OWNER/vitawatt/internal/settings"
 	"github.com/OWNER/vitawatt/internal/status"
 )
 
@@ -32,15 +33,19 @@ type Options struct {
 	Devices *device.Services
 	// TelegramConfigured reports whether a bot token is present in the environment.
 	TelegramConfigured bool
+	// InverterSettings coordinates gated inverter setting changes. Nil builds
+	// the default service from Auth's database and clock.
+	InverterSettings *settings.Service
 }
 
 // Web holds what handlers share.
 type Web struct {
-	opts   Options
-	assets *Assets
-	r      *Renderer
-	auth   *auth.Service
-	router *Router
+	opts     Options
+	assets   *Assets
+	r        *Renderer
+	auth     *auth.Service
+	inverter *settings.Service
+	router   *Router
 }
 
 // Renderer exposes the page renderer to other handlers.

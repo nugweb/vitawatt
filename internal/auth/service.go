@@ -61,6 +61,7 @@ var (
 	ErrResetTokenExpired     = errors.New("auth: reset token has expired")
 	ErrWrongPassword         = errors.New("auth: current password is incorrect")
 	ErrInvalidCode           = errors.New("auth: invalid verification code")
+	ErrReauthFailed          = errors.New("auth: re-authentication failed")
 	ErrNoAdmin               = errors.New("auth: no admin account exists")
 	ErrAdminUsernameRequired = errors.New("auth: more than one admin exists; specify a username")
 	ErrSessionNotFound       = errors.New("auth: session not found")

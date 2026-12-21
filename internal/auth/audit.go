@@ -32,6 +32,8 @@ const (
 	EventResetTokenIssued   = "auth.reset_token_issued" //nolint:gosec // audit event name, not a credential
 	EventResetCompleted     = "auth.reset_completed"
 	EventPreferencesChanged = "user.preferences_changed"
+	EventInverterSetting    = "inverter.setting_changed"
+	EventInverterWrites     = "inverter.writes_toggled"
 )
 
 // AuditEntry is one security event.

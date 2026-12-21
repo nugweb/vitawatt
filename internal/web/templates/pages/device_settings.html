@@ -1,0 +1,113 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "inverter.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "inverter.intro" }}</p>
+  </div>
+
+  {{- if .Data.Notice }}<div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .Data.Notice }}</p></div>{{ end }}
+  {{- if .Data.Error }}<div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .Data.Error }}</p></div>{{ end }}
+
+  {{- with .Data.Confirmation }}
+  <dialog open class="dialog stack" aria-labelledby="inverter-confirm-heading">
+    <h2 id="inverter-confirm-heading">{{ $.L.T "inverter.confirm.heading" }}</h2>
+    <p><strong>{{ .Label }}</strong> · {{ .DeviceName }}</p>
+    <p>{{ $.L.T "inverter.confirm.old" }}: <span class="num">{{ .OldLabel }}</span></p>
+    <p>{{ $.L.T "inverter.confirm.new" }}: <span class="num">{{ .NewLabel }}</span></p>
+    <p>{{ $.L.T "inverter.confirm.impact" }}: {{ .Impact }}</p>
+    <form method="post" action="/inverter/change" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+      <input type="hidden" name="device" value="{{ .Device }}">
+      <input type="hidden" name="setting" value="{{ .Setting }}">
+      <input type="hidden" name="value" value="{{ .NewValue }}">
+      <div class="field">
+        <label class="field__label" for="reauth-password">{{ $.L.T "inverter.confirm.password" }}</label>
+        <input class="input" id="reauth-password" name="password" type="password" autocomplete="current-password" aria-describedby="reauth-hint">
+      </div>
+      <div class="field">
+        <label class="field__label" for="reauth-totp">{{ $.L.T "inverter.confirm.totp" }}</label>
+        <input class="input" id="reauth-totp" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code">
+      </div>
+      <p class="field__hint" id="reauth-hint">{{ $.L.T "inverter.confirm.reauth_hint" }}</p>
+      <div class="dialog__actions">
+        <a class="btn" href="/inverter">{{ $.L.T "ui.cancel" }}</a>
+        <button class="btn btn--danger" type="submit">{{ $.L.T "inverter.confirm.submit" }}</button>
+      </div>
+    </form>
+  </dialog>
+  {{- end }}
+
+  {{- if .Data.IsAdmin }}
+  <p class="field__hint">{{ .L.T "inverter.admin_hint" }}</p>
+  {{- end }}
+
+  {{- range .Data.Devices }}
+  {{- $deviceID := .ID }}
+  <section class="card stack" aria-labelledby="inverter-{{ .ID }}-heading">
+    <div class="cluster">
+      <h2 id="inverter-{{ .ID }}-heading">{{ .Name }}</h2>
+      <span class="pill pill--info">{{ .Driver }}</span>
+      {{- if .Model }}<span class="field__hint">{{ .Model }}</span>{{ end }}
+    </div>
+    {{- if .Error }}
+    {{ template "state" (dict "Kind" "error" "Icon" "triangle-alert" "Title" ($.L.T "inverter.error.device") "Body" .Error) }}
+    {{- end }}
+    {{- range .Settings }}
+    <div class="stack" aria-labelledby="setting-{{ $deviceID }}-{{ .Key }}-heading">
+      <h3 id="setting-{{ $deviceID }}-{{ .Key }}-heading">{{ .Label }}</h3>
+      <p><span class="pill pill--ok num">{{ .CurrentLabel }}</span></p>
+      <p class="field__hint">{{ .Impact }}</p>
+      {{- if .CurrentError }}<div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .CurrentError }}</p></div>{{ end }}
+      {{- if .ShowForm }}
+      <form method="get" action="/inverter/confirm" class="stack">
+        <input type="hidden" name="device" value="{{ $deviceID }}">
+        <input type="hidden" name="key" value="{{ .Key }}">
+        {{- if eq .Kind "enum" }}
+        <div class="field">
+          <label class="field__label" for="setting-{{ $deviceID }}-{{ .Key }}">{{ $.L.T "inverter.change.new_value" }}</label>
+          <select class="select" id="setting-{{ $deviceID }}-{{ .Key }}" name="value">
+            {{- range .Options }}
+            <option value="{{ .Value }}"{{ if .Selected }} selected{{ end }}>{{ .Label }}</option>
+            {{- end }}
+          </select>
+        </div>
+        {{- else }}
+        <div class="field">
+          <label class="field__label" for="setting-{{ $deviceID }}-{{ .Key }}">{{ $.L.T "inverter.change.new_value" }}</label>
+          <input class="input" id="setting-{{ $deviceID }}-{{ .Key }}" name="value" type="number" value="{{ .Current }}" min="{{ .Min }}" max="{{ .Max }}" step="{{ .Step }}" required>
+          {{- if .Unit }}<p class="field__hint">{{ .Unit }}</p>{{ end }}
+        </div>
+        {{- end }}
+        <button class="btn btn--primary" type="submit">{{ $.L.T "inverter.change.choose" }}</button>
+      </form>
+      {{- else if .ShowDisabled }}
+      <div class="stack">
+        {{- if eq .Kind "enum" }}
+        <div class="field">
+          <label class="field__label" for="disabled-{{ $deviceID }}-{{ .Key }}">{{ $.L.T "inverter.change.new_value" }}</label>
+          <select class="select" id="disabled-{{ $deviceID }}-{{ .Key }}" disabled>
+            {{- range .Options }}
+            <option value="{{ .Value }}"{{ if .Selected }} selected{{ end }}>{{ .Label }}</option>
+            {{- end }}
+          </select>
+        </div>
+        {{- else }}
+        <div class="field">
+          <label class="field__label" for="disabled-{{ $deviceID }}-{{ .Key }}">{{ $.L.T "inverter.change.new_value" }}</label>
+          <input class="input" id="disabled-{{ $deviceID }}-{{ .Key }}" type="number" value="{{ .Current }}" min="{{ .Min }}" max="{{ .Max }}" step="{{ .Step }}" disabled>
+        </div>
+        {{- end }}
+        <button class="btn" type="button" disabled>{{ $.L.T "inverter.change.choose" }}</button>
+        {{- range .Reasons }}<p class="field__hint">{{ . }}</p>{{ end }}
+      </div>
+      {{- else if $.Data.IsAdmin }}
+        {{- range .Reasons }}<p class="field__hint">{{ . }}</p>{{ end }}
+      {{- end }}
+    </div>
+    {{- end }}
+  </section>
+  {{- else }}
+  {{ template "state" (dict "Kind" "empty" "Icon" "settings" "Title" (.L.T "inverter.empty_title") "Body" (.L.T "inverter.empty_body")) }}
+  {{- end }}
+</section>
+{{- end }}

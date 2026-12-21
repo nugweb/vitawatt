@@ -39,8 +39,8 @@ var capabilities = driver.Capabilities{Metrics: []metric.ID{
 	metric.InvFaultCode,
 }}
 
-// Driver reads a PI30 inverter over a serial port. It only sends whitelisted
-// read queries and never writes settings.
+// Driver reads a PI30 inverter over a serial port and offers the settings
+// writer in write.go for the two v1 whitelisted settings.
 type Driver struct {
 	port     Port
 	wait     time.Duration
@@ -191,6 +191,10 @@ func (d *Driver) query(ctx context.Context, cmd string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return d.exchange(ctx, cmd, frame)
+}
+
+func (d *Driver) exchange(ctx context.Context, cmd string, frame []byte) (string, error) {
 	if err := d.port.ResetInputBuffer(); err != nil {
 		return "", fmt.Errorf("pi30: clear input buffer before %s: %w", cmd, err)
 	}

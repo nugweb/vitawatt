@@ -147,6 +147,7 @@ type settingsView struct {
 	TestResult         string
 	TestError          string
 	BackupPath         string
+	InverterEnabled    bool
 	Telegram           telegramSettingsView
 	MCP                mcpSettingsView
 }
@@ -194,6 +195,9 @@ func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.
 	}
 	for _, lang := range pLang.Languages() {
 		v.Languages = append(v.Languages, langOption{Value: lang, Label: pLang.LanguageName(lang)})
+	}
+	if raw, ok, err := w.auth.DB().GetSetting(ctx, "inverter_changes_enabled"); err == nil && ok && raw == "true" {
+		v.InverterEnabled = true
 	}
 	v.Telegram.Configured = w.opts.TelegramConfigured
 	v.Telegram.DailyHour = strconv.Itoa(telegram.LoadDailyHour(ctx, w.auth.DB()))

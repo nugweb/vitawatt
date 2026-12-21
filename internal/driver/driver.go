@@ -5,7 +5,12 @@ package driver
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"math"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/metric"
@@ -120,4 +125,97 @@ type Status struct {
 	Since       time.Time // when the state last changed
 	LastSuccess time.Time // zero when the device has never answered
 	Err         string    // most recent error, for display and logs
+}
+
+// ErrInvalidSettingValue reports a value outside a writable setting's
+// declared choices or range.
+var ErrInvalidSettingValue = errors.New("driver: invalid setting value")
+
+// SettingKind is the shape of a writable setting's value.
+type SettingKind string
+
+const (
+	// SettingEnum is a choice among Setting.Options.
+	SettingEnum SettingKind = "enum"
+	// SettingNumber is a numeric value inside Setting.Min and Setting.Max.
+	SettingNumber SettingKind = "number"
+)
+
+// SettingOption is one allowed value of an enumerated setting. LabelKey is a
+// translation catalog key so the UI can explain the choice in the reader's
+// language.
+type SettingOption struct {
+	Value    string
+	LabelKey string
+}
+
+// Setting is one inverter setting a driver can write. LabelKey and ImpactKey
+// are translation catalog keys carrying a plain-language name and effect.
+// Support is recorded per device model; an unlisted model is experimental so a
+// newly seen device never silently enables writes.
+type Setting struct {
+	Key            string
+	LabelKey       string
+	ImpactKey      string
+	Kind           SettingKind
+	Options        []SettingOption
+	Min            float64
+	Max            float64
+	Step           float64
+	Unit           string
+	SupportByModel map[string]Support
+}
+
+// SupportFor returns the declared verification state for model.
+func (s Setting) SupportFor(model string) Support {
+	if sup, ok := s.SupportByModel[model]; ok {
+		return sup
+	}
+	return Experimental
+}
+
+// NormalizeValue validates raw and returns its canonical form. Enumerated
+// values stay verbatim; numeric values are trimmed and formatted without a
+// trailing .0 so read-back comparisons are stable.
+func (s Setting) NormalizeValue(raw string) (string, error) {
+	v := strings.TrimSpace(raw)
+	switch s.Kind {
+	case SettingEnum:
+		for _, o := range s.Options {
+			if v == o.Value {
+				return v, nil
+			}
+		}
+		return "", fmt.Errorf("%w: %q is not an allowed choice for %s", ErrInvalidSettingValue, raw, s.Key)
+	case SettingNumber:
+		n, err := strconv.ParseFloat(v, 64)
+		if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+			return "", fmt.Errorf("%w: %q is not a number for %s", ErrInvalidSettingValue, raw, s.Key)
+		}
+		if n < s.Min || n > s.Max {
+			return "", fmt.Errorf("%w: %s must be between %g and %g", ErrInvalidSettingValue, s.Key, s.Min, s.Max)
+		}
+		if s.Step > 0 {
+			steps := (n - s.Min) / s.Step
+			if math.Abs(steps-math.Round(steps)) > 1e-9 {
+				return "", fmt.Errorf("%w: %s must use step %g", ErrInvalidSettingValue, s.Key, s.Step)
+			}
+		}
+		if n == math.Trunc(n) && math.Abs(n) < 1e15 {
+			return strconv.FormatInt(int64(n), 10), nil
+		}
+		return strconv.FormatFloat(n, 'f', -1, 64), nil
+	default:
+		return "", fmt.Errorf("%w: setting %s has no value kind", ErrInvalidSettingValue, s.Key)
+	}
+}
+
+// Writer is the optional write capability of a driver. Drivers that do not
+// implement it can only be read. WritableSettings is the complete whitelist:
+// anything not returned there must be rejected without touching the device.
+type Writer interface {
+	Info() Info
+	WritableSettings() []Setting
+	ReadSetting(ctx context.Context, key string) (string, error)
+	WriteSetting(ctx context.Context, key, value string) error
 }

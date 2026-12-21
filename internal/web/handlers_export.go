@@ -31,6 +31,7 @@ func (w *Web) navItems(l i18nLocalizer, current string) []NavItem {
 		{Key: "home", Href: "/", Icon: "house", Label: l.T("nav.home")},
 		{Key: "history", Href: "/history", Icon: "history", Label: l.T("nav.history")},
 		{Key: "battery", Href: "/battery", Icon: "battery-full", Label: l.T("nav.battery")},
+		{Key: "inverter", Href: "/inverter", Icon: "settings", Label: l.T("nav.inverter")},
 		{Key: "events", Href: "/events", Icon: "list", Label: l.T("nav.events")},
 		{Key: "learn", Href: "/learn", Icon: "book-open", Label: l.T("nav.learn")},
 		{Key: "export", Href: "/export", Icon: "download", Label: l.T("nav.export")},

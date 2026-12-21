@@ -122,6 +122,21 @@
     </form>
   </section>
 
+  <section class="card stack" aria-labelledby="settings-inverter-heading">
+    <h2 id="settings-inverter-heading">{{ .L.T "settings.inverter.heading" }}</h2>
+    <p>{{ .L.T "settings.inverter.intro" }}</p>
+    <form method="post" action="/settings/inverter-enabled" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <label class="cluster" for="inverter-changes-enabled">
+        <input id="inverter-changes-enabled" name="inverter_changes_enabled" type="checkbox" value="true"{{ if .Data.InverterEnabled }} checked{{ end }}>
+        <span>{{ .L.T "settings.inverter.allow" }}</span>
+      </label>
+      <p class="field__hint">{{ .L.T "settings.inverter.allow_hint" }}</p>
+      <button class="btn btn--primary" type="submit">{{ .L.T "settings.inverter.save" }}</button>
+    </form>
+    <a class="btn" href="/inverter">{{ .L.T "settings.inverter.open" }}</a>
+  </section>
+
   {{ template "settings_telegram" . }}
 
   {{ template "settings_mcp" . }}
