@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nugweb/vitawatt/internal/bus"
+	"github.com/nugweb/vitawatt/internal/collector"
 	"github.com/nugweb/vitawatt/internal/config"
 	"github.com/nugweb/vitawatt/internal/device"
 	"github.com/nugweb/vitawatt/internal/driver"
@@ -20,86 +21,61 @@ import (
 )
 
 // startCollector runs the simulator in demo mode and the configured real
-// devices otherwise.
-func startCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], func(), error) {
+// devices otherwise. The returned applier is nil in demo mode.
+func startCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], device.Applier, func(), error) {
 	if cfg.Demo {
-		return startDemoCollector(ctx, cfg, db, log)
+		src, ev, cleanup, err := startDemoCollector(ctx, cfg, db, log)
+		return src, ev, nil, cleanup, err
 	}
 	return startRealCollector(ctx, cfg, db, log)
 }
 
-// startRealCollector polls the configured devices through real drivers. With
-// no configured devices it returns a nil source and a no-op cleanup.
-func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], func(), error) {
+type unavailableBLEBackend struct{ err error }
+
+func (b unavailableBLEBackend) Connect(context.Context, string) (antble.Transport, error) {
+	return nil, b.err
+}
+
+func (b unavailableBLEBackend) Scan(context.Context, time.Duration) ([]antble.Device, error) {
+	return nil, b.err
+}
+
+// startRealCollector runs the real-device collector even when no devices are
+// configured yet, so devices added later start without a restart.
+func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], device.Applier, func(), error) {
 	devices, err := device.List(ctx, db)
 	if err != nil {
-		return nil, nil, nil, err
-	}
-	if len(devices) == 0 {
-		return nil, nil, func() {}, nil
+		return nil, nil, nil, nil, err
 	}
 	reg := driver.NewRegistry()
 	pi30.Register(reg)
 	backend, bluezErr := antble.NewBlueZ()
 	if bluezErr == nil {
 		antble.Register(reg, backend)
+	} else {
+		log.Warn("BlueZ unavailable"+bleUnavailableHint(bluezErr), "err", bluezErr)
+		antble.Register(reg, unavailableBLEBackend{err: bluezErr})
 	}
-	sup := driver.NewSupervisor(reg, driver.Options{Log: log, Interval: 5 * time.Second})
-	added := 0
-	for _, d := range devices {
-		if d.Driver == "ant-ble" && bluezErr != nil {
-			log.Warn("ant-ble device skipped: BlueZ unavailable"+bleUnavailableHint(bluezErr), "device", d.ID, "err", bluezErr)
-			continue
-		}
-		if d.Driver != "ant-ble" && d.Driver != "pi30" {
-			log.Warn("device driver is not available yet", "device", d.ID, "driver", d.Driver)
-			continue
-		}
-		if err := sup.Add(driver.Config{ID: d.ID, Name: d.Name, Driver: d.Driver, Params: d.Params}); err != nil {
-			return nil, nil, nil, err
-		}
-		added++
-	}
-	if added == 0 {
-		return nil, nil, func() {}, nil
-	}
-	writer, err := history.NewWriter(db, history.WriterOptions{Origin: driver.OriginReal, Interval: 5 * time.Second})
+	col, err := collector.New(collector.Options{
+		DB: db, Registry: reg, Origin: driver.OriginReal, Log: log, Location: cfg.Location,
+		Interval:   5 * time.Second,
+		Supervisor: driver.Options{Log: log, Interval: 5 * time.Second},
+		Writer:     history.WriterOptions{Origin: driver.OriginReal, Interval: 5 * time.Second},
+		Events:     events.Options{Log: log},
+	})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	engine := events.NewEngine(db, events.Options{Log: log})
-	collectCtx, cancel := context.WithCancel(ctx)
-	sub := sup.Readings().Subscribe(64)
-	eventReadings := sup.Readings().Subscribe(64)
-	eventStatuses := sup.Statuses().Subscribe(16)
-	sup.Start(collectCtx)
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		if err := writer.Run(collectCtx, sub); err != nil && collectCtx.Err() == nil {
-			log.Error("history writer stopped", "err", err)
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		if err := engine.Run(collectCtx, eventReadings, eventStatuses); err != nil && collectCtx.Err() == nil {
-			log.Error("event engine stopped", "err", err)
-		}
-	}()
-	src := status.NewLiveSource(sup, db, driver.OriginReal, false, cfg.Location, 5*time.Second, nil)
+	if err := col.Start(ctx, devices); err != nil {
+		_ = col.Close()
+		return nil, nil, nil, nil, err
+	}
 	cleanup := func() {
-		cancel()
-		sup.Wait()
-		wg.Wait()
-		sub.Cancel()
-		eventReadings.Cancel()
-		eventStatuses.Cancel()
-		if err := writer.Close(context.Background()); err != nil {
-			log.Error("close history writer", "err", err)
+		if err := col.Close(); err != nil {
+			log.Error("close collector", "err", err)
 		}
 	}
-	return src, engine.Events(), cleanup, nil
+	return col.Source(), col.Events(), col, cleanup, nil
 }
 
 // startDemoCollector runs the simulator and history writer when demo mode is

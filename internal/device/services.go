@@ -53,6 +53,12 @@ type Tester interface {
 	TestRead(ctx context.Context, cfg Config) (map[metric.ID]float64, error)
 }
 
+// Applier applies the current configured device list to a running collector
+// so saved, changed, or removed devices take effect without a restart.
+type Applier interface {
+	Apply(ctx context.Context, devices []Config) error
+}
+
 // Services groups the wizard backends.
 type Services struct {
 	Scanner BLEScanner

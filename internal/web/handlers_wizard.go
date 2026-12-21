@@ -32,32 +32,34 @@ type wizardOption struct {
 }
 
 type wizardView struct {
-	Step               int
-	Steps              []wizardStepLink
-	Languages          []langOption
-	Language           string
-	Timezone           string
-	Demo               bool
-	BLEOnlyDemo        bool
-	BLEs               []wizardDeviceView
-	Serials            []device.SerialPort
-	Drivers            []wizardOption
-	Port               string
-	Driver             string
-	Selected           string
-	ProbeSummary       string
-	ProbeOK            bool
-	TestResult         string
-	ErrorKey           string
-	ErrorText          string
-	Empty              bool
-	Loading            bool
-	Chemistry          string
-	NominalVoltage     string
-	CapacityAh         string
-	Thresholds         []thresholdFieldView
-	TelegramConfigured bool
-	Notice             string
+	Step                int
+	Steps               []wizardStepLink
+	Languages           []langOption
+	Language            string
+	Timezone            string
+	Demo                bool
+	BLEOnlyDemo         bool
+	BLEs                []wizardDeviceView
+	Serials             []device.SerialPort
+	Drivers             []wizardOption
+	Port                string
+	Driver              string
+	Selected            string
+	ProbeSummary        string
+	ProbeOK             bool
+	TestResult          string
+	ErrorKey            string
+	ErrorText           string
+	Empty               bool
+	Loading             bool
+	Chemistry           string
+	NominalVoltage      string
+	CapacityAh          string
+	Thresholds          []thresholdFieldView
+	TelegramConfigured  bool
+	DefaultBMSName      string
+	DefaultInverterName string
+	Notice              string
 }
 
 var wizardSteps = []string{
@@ -74,12 +76,14 @@ var wizardChemistries = []string{"lifepo4", "lead_acid", "other"}
 func (w *Web) wizardView(r *http.Request, user auth.User, step int) wizardView {
 	pl := w.r.NewPage(r, w.opts.Location, "").L
 	v := wizardView{
-		Step:               step,
-		Language:           user.Language,
-		Timezone:           user.Timezone,
-		Demo:               w.opts.Demo,
-		TelegramConfigured: w.opts.TelegramConfigured,
-		Driver:             "pi30",
+		Step:                step,
+		Language:            user.Language,
+		Timezone:            user.Timezone,
+		Demo:                w.opts.Demo,
+		TelegramConfigured:  w.opts.TelegramConfigured,
+		DefaultBMSName:      pl.T("device.default_name.bms"),
+		DefaultInverterName: pl.T("device.default_name.inverter"),
+		Driver:              "pi30",
 	}
 	if v.Language == "" {
 		v.Language = "en"
@@ -269,7 +273,7 @@ func (w *Web) handleWizardBMS(wr http.ResponseWriter, r *http.Request, user auth
 		Params: map[string]string{"address": address},
 	}
 	if cfg.Name == "" {
-		cfg.Name = address
+		cfg.Name = w.defaultDeviceName(r, device.KindBMS)
 	}
 	if action == "save" {
 		if _, err := device.Save(r.Context(), w.auth.DB(), cfg, w.auth.Now()); err != nil {
@@ -278,6 +282,7 @@ func (w *Web) handleWizardBMS(wr http.ResponseWriter, r *http.Request, user auth
 			w.renderWizard(wr, r, user, http.StatusBadRequest, v)
 			return
 		}
+		w.applyDevices(r.Context())
 		http.Redirect(wr, r, "/wizard?step=3", http.StatusSeeOther)
 		return
 	}
@@ -324,7 +329,7 @@ func (w *Web) handleWizardInverter(wr http.ResponseWriter, r *http.Request, user
 		Params: map[string]string{"port": port},
 	}
 	if cfg.Name == "" {
-		cfg.Name = port
+		cfg.Name = w.defaultDeviceName(r, device.KindInverter)
 	}
 	if action == "save" {
 		if _, err := device.Save(r.Context(), w.auth.DB(), cfg, w.auth.Now()); err != nil {
@@ -333,6 +338,7 @@ func (w *Web) handleWizardInverter(wr http.ResponseWriter, r *http.Request, user
 			w.renderWizard(wr, r, user, http.StatusBadRequest, v)
 			return
 		}
+		w.applyDevices(r.Context())
 		http.Redirect(wr, r, "/wizard?step=4", http.StatusSeeOther)
 		return
 	}

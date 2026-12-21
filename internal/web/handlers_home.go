@@ -44,20 +44,30 @@ type flowView struct {
 	Grid  flowEdgeView `json:"grid"`
 }
 
+type deviceStatusView struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	State      string `json:"state"`
+	StateLabel string `json:"state_label"`
+	Pill       string `json:"pill"`
+	Error      string `json:"error"`
+}
+
 type homeView struct {
-	ConditionText string     `json:"condition_text"`
-	StatusLevel   string     `json:"status_level"`
-	StatusIcon    string     `json:"status_icon"`
-	LevelLabel    string     `json:"level_label"`
-	UpdatedText   string     `json:"updated_text"`
-	Demo          bool       `json:"demo"`
-	Stale         bool       `json:"stale"`
-	Disconnected  bool       `json:"disconnected"`
-	HasData       bool       `json:"has_data"`
-	NoDevices     bool       `json:"no_devices"`
-	CanSetup      bool       `json:"-"`
-	Flow          flowView   `json:"flow"`
-	Cards         []cardView `json:"cards"`
+	ConditionText string             `json:"condition_text"`
+	StatusLevel   string             `json:"status_level"`
+	StatusIcon    string             `json:"status_icon"`
+	LevelLabel    string             `json:"level_label"`
+	UpdatedText   string             `json:"updated_text"`
+	Demo          bool               `json:"demo"`
+	Stale         bool               `json:"stale"`
+	Disconnected  bool               `json:"disconnected"`
+	HasData       bool               `json:"has_data"`
+	NoDevices     bool               `json:"no_devices"`
+	CanSetup      bool               `json:"-"`
+	Flow          flowView           `json:"flow"`
+	Cards         []cardView         `json:"cards"`
+	Devices       []deviceStatusView `json:"devices"`
 }
 
 type learnData struct {
@@ -98,7 +108,6 @@ func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, user auth.User
 	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	p.Scripts = []string{"js/home.js"}
 	view := buildHomeView(p.L, report)
-	view.NoDevices = !report.Demo && len(report.Devices) == 0 && len(report.Values) == 0
 	view.CanSetup = user.IsAdmin()
 	p.Data = view
 	if report.Demo {
@@ -265,6 +274,62 @@ func edgeWidth(active bool, power float64) int {
 	return w
 }
 
+func deviceErrorText(l i18n.Localizer, raw string) string {
+	msg := strings.ToLower(strings.TrimSpace(raw))
+	switch {
+	case msg == "" || msg == "not connected yet":
+		return ""
+	case strings.Contains(msg, "already connected") || strings.Contains(msg, "another client"):
+		return l.T("home.device.error_in_use")
+	case strings.Contains(msg, "no ant bms service"):
+		return l.T("home.device.error_not_ant")
+	case strings.Contains(msg, "bluetooth device not found") || strings.Contains(msg, "does not exist"):
+		return l.T("home.device.error_not_found")
+	case strings.Contains(msg, "did not answer"):
+		return l.T("home.device.error_timeout")
+	case strings.Contains(msg, "unknown driver"):
+		return l.T("home.device.error_unknown_driver")
+	case strings.Contains(msg, "system d-bus") || strings.Contains(msg, "bluez") || strings.Contains(msg, "bluetooth scanner"):
+		return l.T("home.device.error_bluetooth")
+	case strings.Contains(msg, "serial port") || strings.Contains(msg, "cannot open serial"):
+		return l.T("home.device.error_serial")
+	default:
+		return l.T("home.device.error_generic")
+	}
+}
+
+func buildDeviceStatuses(l i18n.Localizer, report status.Report) []deviceStatusView {
+	if len(report.Devices) == 0 {
+		return nil
+	}
+	out := make([]deviceStatusView, 0, len(report.Devices))
+	for _, d := range report.Devices {
+		name := d.Name
+		if name == "" {
+			name = d.ID
+		}
+		state := "disconnected"
+		labelKey := "home.device.state_disconnected"
+		pill := "danger"
+		switch {
+		case d.State == driver.StateConnected:
+			state, labelKey, pill = "connected", "home.device.state_connected", "ok"
+		case d.State == driver.StateStale:
+			state, labelKey, pill = "stale", "home.device.state_stale", "warn"
+		case d.State == driver.StateDisconnected && d.LastSuccess.IsZero() && (d.Err == "" || d.Err == "not connected yet"):
+			state, labelKey, pill = "connecting", "home.device.state_connecting", "info"
+		}
+		errText := deviceErrorText(l, d.Err)
+		if state == "connecting" && errText == "" {
+			errText = l.T("home.device.connecting_hint")
+		}
+		out = append(out, deviceStatusView{
+			ID: d.ID, Name: name, State: state, StateLabel: l.T(labelKey), Pill: pill, Error: errText,
+		})
+	}
+	return out
+}
+
 func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 	v := homeView{
 		ConditionText: localizeCondition(l, report.Condition),
@@ -276,6 +341,8 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 		Stale:         report.Stale,
 		Disconnected:  report.Disconnected,
 		HasData:       len(report.Values) > 0,
+		NoDevices:     !report.Demo && len(report.Devices) == 0,
+		Devices:       buildDeviceStatuses(l, report),
 	}
 
 	// Cards are only built for metrics the drivers actually reported.

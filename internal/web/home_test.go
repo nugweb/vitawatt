@@ -188,6 +188,58 @@ func TestHomeStaleDataIsMarked(t *testing.T) {
 	}
 }
 
+func TestHomeShowsPerDeviceStatusWhenConfiguredDevicesHaveNoData(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	src := &staticSource{in: status.Input{
+		Now: now,
+		Devices: []status.Device{
+			{ID: "bms", Name: "Battery", Source: metric.BMS, State: driver.StateDisconnected, Err: "not connected yet"},
+			{ID: "inv", Name: "Inverter", Source: metric.Inverter, State: driver.StateDisconnected, Err: "ant-ble: device is already connected to another client; disconnect the desktop or phone BMS app and try again"},
+			{ID: "probe", Name: "Probe sensor", Source: metric.BMS, State: driver.StateStale, LastSuccess: now.Add(-30 * time.Second)},
+		},
+	}}
+	h := newAuthHarnessWithWeb(t, auth.Options{}, func(o *Options) { o.Home = src })
+	admin := h.setupAdmin()
+	cookie := h.loginCookie("admin", "correct horse battery")
+
+	body := h.request(http.MethodGet, "http://example.test/", nil, cookie).Body.String()
+	if strings.Contains(body, "No devices yet") {
+		t.Error("configured devices without readings must not show the no-device state")
+	}
+	for _, want := range []string{
+		"Devices", "Battery", "Inverter", "Probe sensor",
+		"Connecting", "Waiting for the first reading from this device.",
+		"Disconnected", "The device is connected to another app.",
+		"Stale",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("English home device status missing %q", want)
+		}
+	}
+	if strings.ContainsRune(body, '—') {
+		t.Error("English home device status contains an em dash")
+	}
+
+	if _, err := h.svc.UpdatePreferences(context.Background(), admin, "id", "UTC", time.Now(), "127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	idBody := h.request(http.MethodGet, "http://example.test/", nil, cookie).Body.String()
+	if strings.Contains(idBody, "Belum ada perangkat") {
+		t.Error("configured devices without readings must not show the Indonesian no-device state")
+	}
+	for _, want := range []string{
+		"Perangkat", "Baterai", "Menghubungkan", "Menunggu bacaan pertama dari perangkat ini.",
+		"Terputus", "Perangkat tersambung ke aplikasi lain.", "Basi",
+	} {
+		if !strings.Contains(idBody, want) {
+			t.Errorf("Indonesian home device status missing %q", want)
+		}
+	}
+	if strings.ContainsRune(idBody, '—') {
+		t.Error("Indonesian home device status contains an em dash")
+	}
+}
+
 func TestHomeStreamRequiresLoginAndPushesUpdates(t *testing.T) {
 	at := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
 	src := &mutableSource{in: simulatorInput(t, at, "")}

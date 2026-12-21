@@ -18,17 +18,30 @@ const (
 	deviceIface   = "org.bluez.Device1"
 	adapterIface  = "org.bluez.Adapter1"
 	charIface     = "org.bluez.GattCharacteristic1"
+	svcIface      = "org.bluez.GattService1"
 	propsIface    = "org.freedesktop.DBus.Properties"
 	antServiceID  = "0000ffe0-0000-1000-8000-00805f9b34fb"
 	antCharID     = "0000ffe1-0000-1000-8000-00805f9b34fb"
 	gattWriteType = "command"
+
+	serviceResolveTimeout = 10 * time.Second
+	serviceResolvePoll    = 100 * time.Millisecond
 )
+
+// dbusBus is the subset of *dbus.Conn used by BlueZ. Tests substitute a fake.
+type dbusBus interface {
+	Object(dest string, path dbus.ObjectPath) dbus.BusObject
+	Signal(ch chan<- *dbus.Signal)
+	RemoveSignal(ch chan<- *dbus.Signal)
+	AddMatchSignal(options ...dbus.MatchOption) error
+	RemoveMatchSignal(options ...dbus.MatchOption) error
+}
 
 // BlueZ talks to bluetoothd over the system D-Bus socket. It never uses the
 // privileged HCI raw socket.
 type BlueZ struct {
 	mu      sync.Mutex
-	conn    *dbus.Conn
+	conn    dbusBus
 	adapter dbus.ObjectPath
 }
 
@@ -98,11 +111,20 @@ func (b *BlueZ) devicePath(address string) (dbus.ObjectPath, error) {
 	return "", fmt.Errorf("%w: %s", ErrDeviceNotFound, address)
 }
 
-func getProp(conn *dbus.Conn, path dbus.ObjectPath, iface, name string) (dbus.Variant, error) {
+func getProp(conn dbusBus, path dbus.ObjectPath, iface, name string) (dbus.Variant, error) {
 	obj := conn.Object(bluezName, path)
 	var v dbus.Variant
 	err := obj.Call(propsIface+".Get", 0, iface, name).Store(&v)
 	return v, err
+}
+
+func propBool(conn dbusBus, path dbus.ObjectPath, iface, name string) bool {
+	v, err := getProp(conn, path, iface, name)
+	if err != nil {
+		return false
+	}
+	b, _ := v.Value().(bool)
+	return b
 }
 
 // Scan discovers nearby advertising BLE devices for timeout.
@@ -187,7 +209,9 @@ func devicesSorted(seen map[string]Device) []Device {
 	return out
 }
 
-// Connect opens the BLE GATT link and enables notifications on 0xFFE1.
+// Connect opens the BLE GATT link (or reuses an existing BlueZ connection),
+// enables notifications on the ANT notify characteristic, and returns a
+// transport. A reused connection is left connected when the transport closes.
 func (b *BlueZ) Connect(ctx context.Context, address string) (Transport, error) {
 	if strings.TrimSpace(address) == "" {
 		return nil, ErrNoAddress
@@ -197,102 +221,210 @@ func (b *BlueZ) Connect(ctx context.Context, address string) (Transport, error) 
 		return nil, err
 	}
 	dev := b.conn.Object(bluezName, path)
-	if v, err := getProp(b.conn, path, deviceIface, "Connected"); err == nil {
-		if connected, _ := v.Value().(bool); connected {
-			return nil, ErrInUse
+	owned := false
+	reused := false
+	if propBool(b.conn, path, deviceIface, "Connected") {
+		// Another BlueZ client (for example the vendor app) already owns the
+		// link. All D-Bus clients on one adapter share that one GATT
+		// connection, so reuse it instead of failing.
+		if err := b.waitServicesResolved(ctx, path); err != nil {
+			return nil, fmt.Errorf("ant-ble: wait for services on %s: %w", address, err)
+		}
+	} else {
+		if err := dev.CallWithContext(ctx, deviceIface+".Connect", 0).Err; err != nil {
+			// A concurrent client may have connected just before us. If the
+			// link is now up, use it; otherwise surface a real failure.
+			if propBool(b.conn, path, deviceIface, "Connected") {
+				if werr := b.waitServicesResolved(ctx, path); werr == nil {
+					reused = true
+				}
+			}
+			if !reused {
+				msg := strings.ToLower(err.Error())
+				if strings.Contains(msg, "already") || strings.Contains(msg, "in progress") || strings.Contains(msg, "inprogress") {
+					return nil, fmt.Errorf("%w: %w", ErrInUse, err)
+				}
+				if strings.Contains(msg, "does not exist") || strings.Contains(msg, "not found") {
+					return nil, fmt.Errorf("%w: %s", ErrDeviceNotFound, address)
+				}
+				return nil, fmt.Errorf("ant-ble: connect %s: %w", address, err)
+			}
+		} else {
+			owned = true
+			if err := b.waitServicesResolved(ctx, path); err != nil {
+				_ = dev.Call(deviceIface+".Disconnect", 0).Err
+				return nil, fmt.Errorf("ant-ble: wait for services on %s: %w", address, err)
+			}
+			if !propBool(b.conn, path, deviceIface, "Connected") {
+				return nil, fmt.Errorf("ant-ble: connect %s: device did not stay connected", address)
+			}
 		}
 	}
-	if err := dev.CallWithContext(ctx, deviceIface+".Connect", 0).Err; err != nil {
-		msg := strings.ToLower(err.Error())
-		if strings.Contains(msg, "already") || strings.Contains(msg, "in progress") || strings.Contains(msg, "inprogress") {
-			return nil, fmt.Errorf("%w: %w", ErrInUse, err)
-		}
-		if strings.Contains(msg, "does not exist") || strings.Contains(msg, "not found") {
-			return nil, fmt.Errorf("%w: %s", ErrDeviceNotFound, address)
-		}
-		return nil, fmt.Errorf("ant-ble: connect %s: %w", address, err)
-	}
-	if v, err := getProp(b.conn, path, deviceIface, "Connected"); err == nil {
-		if connected, _ := v.Value().(bool); !connected {
-			return nil, fmt.Errorf("ant-ble: connect %s: device did not stay connected", address)
-		}
-	}
-
-	charPath, err := b.findCharacteristic()
+	notifyPath, writePath, err := b.findCharacteristics(path)
 	if err != nil {
-		_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		if owned {
+			_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		}
 		return nil, err
 	}
 	sigCh := make(chan *dbus.Signal, 128)
 	b.conn.Signal(sigCh)
 	matchErr := b.conn.AddMatchSignal(
-		dbus.WithMatchObjectPath(charPath),
+		dbus.WithMatchObjectPath(notifyPath),
 		dbus.WithMatchInterface(propsIface),
 		dbus.WithMatchMember("PropertiesChanged"),
 	)
 	if matchErr != nil {
 		b.conn.RemoveSignal(sigCh)
-		_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		if owned {
+			_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		}
 		return nil, fmt.Errorf("ant-ble: watch notifications: %w", matchErr)
 	}
-	char := b.conn.Object(bluezName, charPath)
-	if err := char.Call(charIface+".StartNotify", 0).Err; err != nil {
-		_ = b.conn.RemoveMatchSignal(dbus.WithMatchObjectPath(charPath), dbus.WithMatchInterface(propsIface), dbus.WithMatchMember("PropertiesChanged"))
+	notifyChar := b.conn.Object(bluezName, notifyPath)
+	if err := notifyChar.Call(charIface+".StartNotify", 0).Err; err != nil {
+		_ = b.conn.RemoveMatchSignal(dbus.WithMatchObjectPath(notifyPath), dbus.WithMatchInterface(propsIface), dbus.WithMatchMember("PropertiesChanged"))
 		b.conn.RemoveSignal(sigCh)
-		_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		if owned {
+			_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		}
 		return nil, fmt.Errorf("ant-ble: enable notifications: %w", err)
 	}
 	t := &bluezTransport{
-		bluez:      b,
-		devicePath: path,
-		charPath:   charPath,
-		char:       char,
-		sigCh:      sigCh,
-		notifyCh:   make(chan []byte, 64),
-		done:       make(chan struct{}),
+		bluez:          b,
+		owned:          owned,
+		devicePath:     path,
+		notifyPath:     notifyPath,
+		notifyChar:     notifyChar,
+		char:           b.conn.Object(bluezName, writePath),
+		sigCh:          sigCh,
+		notifyCh:       make(chan []byte, 64),
+		done:           make(chan struct{}),
+		disconnectCall: dev,
 	}
 	go t.forward()
 	return t, nil
 }
 
-func (b *BlueZ) findCharacteristic() (dbus.ObjectPath, error) {
+func (b *BlueZ) waitServicesResolved(ctx context.Context, path dbus.ObjectPath) error {
+	if propBool(b.conn, path, deviceIface, "ServicesResolved") {
+		return nil
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, serviceResolveTimeout)
+	defer cancel()
+	tick := time.NewTicker(serviceResolvePoll)
+	defer tick.Stop()
+	for {
+		select {
+		case <-waitCtx.Done():
+			return waitCtx.Err()
+		case <-tick.C:
+			if propBool(b.conn, path, deviceIface, "ServicesResolved") {
+				return nil
+			}
+		}
+	}
+}
+
+type antCharacteristic struct {
+	path  dbus.ObjectPath
+	uuid  string
+	flags map[string]bool
+}
+
+// chooseCharacteristics picks the ANT notification and write characteristics
+// from service 0xFFE0. It prefers the documented 0xFFE1 characteristic and
+// otherwise derives the pair from the advertised GATT flags.
+func chooseCharacteristics(chars []antCharacteristic) (notifyPath, writePath dbus.ObjectPath, err error) {
+	has := func(c antCharacteristic, flag string) bool { return c.flags[flag] }
+	canNotify := func(c antCharacteristic) bool { return has(c, "notify") }
+	canWrite := func(c antCharacteristic) bool { return has(c, "write") || has(c, "write-without-response") }
+	for _, c := range chars {
+		if strings.EqualFold(c.uuid, antCharID) && canNotify(c) && canWrite(c) {
+			return c.path, c.path, nil
+		}
+	}
+	sort.Slice(chars, func(i, j int) bool {
+		if chars[i].uuid != chars[j].uuid {
+			return chars[i].uuid < chars[j].uuid
+		}
+		return chars[i].path < chars[j].path
+	})
+	for _, c := range chars {
+		if canNotify(c) && canWrite(c) {
+			return c.path, c.path, nil
+		}
+	}
+	for _, c := range chars {
+		if canWrite(c) {
+			writePath = c.path
+			break
+		}
+	}
+	for _, c := range chars {
+		if canNotify(c) {
+			notifyPath = c.path
+			break
+		}
+	}
+	if notifyPath == "" || writePath == "" {
+		return "", "", ErrNotANT
+	}
+	return notifyPath, writePath, nil
+}
+
+func (b *BlueZ) findCharacteristics(devicePath dbus.ObjectPath) (dbus.ObjectPath, dbus.ObjectPath, error) {
 	objs, err := b.managed()
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
+	var chars []antCharacteristic
 	for path, ifaces := range objs {
 		props, ok := ifaces[charIface]
 		if !ok {
-			continue
-		}
-		uuid, _ := props["UUID"].Value().(string)
-		if !strings.EqualFold(uuid, antCharID) {
 			continue
 		}
 		svc, _ := props["Service"].Value().(dbus.ObjectPath)
 		if svc == "" {
 			continue
 		}
-		if svcProps, ok := objs[svc]["org.bluez.GattService1"]; ok {
-			if suuid, _ := svcProps["UUID"].Value().(string); strings.EqualFold(suuid, antServiceID) {
-				return path, nil
-			}
+		svcProps, ok := objs[svc][svcIface]
+		if !ok {
+			continue
 		}
+		if suuid, _ := svcProps["UUID"].Value().(string); !strings.EqualFold(suuid, antServiceID) {
+			continue
+		}
+		// Ignore characteristics belonging to a different device on the same
+		// adapter.
+		if dev, _ := svcProps["Device"].Value().(dbus.ObjectPath); dev != "" && dev != devicePath {
+			continue
+		}
+		uuid, _ := props["UUID"].Value().(string)
+		rawFlags, _ := props["Flags"].Value().([]string)
+		flags := make(map[string]bool, len(rawFlags))
+		for _, f := range rawFlags {
+			flags[f] = true
+		}
+		chars = append(chars, antCharacteristic{path: path, uuid: uuid, flags: flags})
 	}
-	return "", ErrNotANT
+	return chooseCharacteristics(chars)
 }
 
 type bluezTransport struct {
-	bluez      *BlueZ
-	devicePath dbus.ObjectPath
-	charPath   dbus.ObjectPath
-	char       dbus.BusObject
-	sigCh      chan *dbus.Signal
-	notifyCh   chan []byte
-	done       chan struct{}
-	closeOnce  sync.Once
-	mu         sync.Mutex
-	closed     bool
+	bluez          *BlueZ
+	owned          bool
+	devicePath     dbus.ObjectPath
+	notifyPath     dbus.ObjectPath
+	notifyChar     dbus.BusObject
+	char           dbus.BusObject
+	disconnectCall dbus.BusObject
+	sigCh          chan *dbus.Signal
+	notifyCh       chan []byte
+	done           chan struct{}
+	closeOnce      sync.Once
+	mu             sync.Mutex
+	closed         bool
 }
 
 func (t *bluezTransport) forward() {
@@ -304,7 +436,7 @@ func (t *bluezTransport) forward() {
 			if !ok {
 				return
 			}
-			if sig == nil || sig.Path != t.charPath || len(sig.Body) < 2 {
+			if sig == nil || sig.Path != t.notifyPath || len(sig.Body) < 2 {
 				continue
 			}
 			iface, _ := sig.Body[0].(string)
@@ -359,16 +491,17 @@ func (t *bluezTransport) Close() error {
 		t.mu.Lock()
 		t.closed = true
 		t.mu.Unlock()
-		_ = t.char.Call(charIface+".StopNotify", 0).Err
+		_ = t.notifyChar.Call(charIface+".StopNotify", 0).Err
 		_ = t.bluez.conn.RemoveMatchSignal(
-			dbus.WithMatchObjectPath(t.charPath),
+			dbus.WithMatchObjectPath(t.notifyPath),
 			dbus.WithMatchInterface(propsIface),
 			dbus.WithMatchMember("PropertiesChanged"),
 		)
 		t.bluez.conn.RemoveSignal(t.sigCh)
 		close(t.done)
-		dev := t.bluez.conn.Object(bluezName, t.devicePath)
-		_ = dev.Call(deviceIface+".Disconnect", 0).Err
+		if t.owned && t.disconnectCall != nil {
+			_ = t.disconnectCall.Call(deviceIface+".Disconnect", 0).Err
+		}
 	})
 	return nil
 }

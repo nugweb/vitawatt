@@ -24,6 +24,19 @@
     {{ template "state" (dict "Kind" "empty" "Icon" "activity" "Title" (.L.T "home.empty_title") "Body" (.L.T "home.empty_body")) }}
     {{- end }}
   </section>
+  {{- if and (not .Data.NoDevices) .Data.Devices }}
+  <section class="section" aria-labelledby="home-devices-heading">
+    <h2 id="home-devices-heading">{{ .L.T "home.devices_heading" }}</h2>
+    <ul class="stack device-list" data-home-devices>
+      {{- range .Data.Devices }}
+      <li class="card stack" data-device="{{ .ID }}" data-device-state="{{ .State }}">
+        <p><strong>{{ .Name }}</strong> <span class="pill pill--{{ .Pill }}" data-device-state-label>{{ .StateLabel }}</span></p>
+        {{- if .Error }}<p class="field__hint" data-device-error>{{ .Error }}</p>{{ end }}
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
   {{- else }}
   <section class="section" aria-labelledby="flow-heading">
     <div class="card flow-card">

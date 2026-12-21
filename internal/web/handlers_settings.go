@@ -175,6 +175,9 @@ func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.
 				Address: d.Params["address"], Port: d.Params["port"], Baud: d.Params["baud"],
 			}
 			for _, k := range device.SortedParamKeys(d.Params) {
+				if k == "address" || k == "port" || k == "baud" {
+					continue
+				}
 				dv.Params = append(dv.Params, deviceParamView{Key: k, Value: d.Params[k]})
 			}
 			v.Devices = append(v.Devices, dv)
@@ -241,6 +244,31 @@ func (w *Web) handleSettings(wr http.ResponseWriter, r *http.Request, user auth.
 	w.renderSettings(wr, r, user, http.StatusOK, r.URL.Query().Get("notice"), r.URL.Query().Get("error"), "", "", "")
 }
 
+func (w *Web) applyDevices(ctx context.Context) {
+	if w.opts.DeviceApplier == nil || w.auth == nil || w.auth.DB() == nil {
+		return
+	}
+	list, err := device.List(ctx, w.auth.DB())
+	if err != nil {
+		w.opts.Log.Error("list devices for collector", "err", err)
+		return
+	}
+	if err := w.opts.DeviceApplier.Apply(ctx, list); err != nil {
+		w.opts.Log.Error("apply devices to collector", "err", err)
+	}
+}
+
+func (w *Web) defaultDeviceName(r *http.Request, kind device.Kind) string {
+	switch kind {
+	case device.KindBMS:
+		return w.r.NewPage(r, w.opts.Location, "").L.T("device.default_name.bms")
+	case device.KindInverter:
+		return w.r.NewPage(r, w.opts.Location, "").L.T("device.default_name.inverter")
+	default:
+		return ""
+	}
+}
+
 func (w *Web) handleSettingsDeviceSave(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 	if err := r.ParseForm(); err != nil {
 		w.renderSettings(wr, r, user, http.StatusBadRequest, "", "error.bad_request", "", "", "")
@@ -259,10 +287,15 @@ func (w *Web) handleSettingsDeviceSave(wr http.ResponseWriter, r *http.Request, 
 	if baud != "" {
 		params["baud"] = baud
 	}
+	kind := device.Kind(r.PostFormValue("kind"))
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	if name == "" {
+		name = w.defaultDeviceName(r, kind)
+	}
 	cfg := device.Config{
 		ID:     strings.TrimSpace(r.PostFormValue("id")),
-		Name:   r.PostFormValue("name"),
-		Kind:   device.Kind(r.PostFormValue("kind")),
+		Name:   name,
+		Kind:   kind,
 		Driver: r.PostFormValue("driver"),
 		Params: params,
 	}
@@ -270,6 +303,7 @@ func (w *Web) handleSettingsDeviceSave(wr http.ResponseWriter, r *http.Request, 
 		w.renderSettings(wr, r, user, http.StatusBadRequest, "", "settings.error.device", "", "", "")
 		return
 	}
+	w.applyDevices(r.Context())
 	http.Redirect(wr, r, "/settings?notice=device_saved", http.StatusSeeOther)
 }
 
@@ -283,6 +317,7 @@ func (w *Web) handleSettingsDeviceDelete(wr http.ResponseWriter, r *http.Request
 		w.renderSettings(wr, r, user, http.StatusBadRequest, "", "settings.error.device", "", "", "")
 		return
 	}
+	w.applyDevices(r.Context())
 	http.Redirect(wr, r, "/settings?notice=device_deleted", http.StatusSeeOther)
 }
 

@@ -23,6 +23,12 @@
     {{- range .Data.Devices }}
     <div class="card stack" aria-label="{{ .Name }}">
       <p><strong>{{ .Name }}</strong> <span class="pill pill--info">{{ .Kind }}</span> <span class="field__hint">{{ .Driver }}</span></p>
+      {{- if .Address }}
+      <p class="field__hint">{{ $.L.T "settings.devices.address" }}: <span class="num">{{ .Address }}</span></p>
+      {{- end }}
+      {{- if .Port }}
+      <p class="field__hint">{{ $.L.T "settings.devices.port" }}: <span class="num">{{ .Port }}</span></p>
+      {{- end }}
       {{- if .Params }}
       <p class="field__hint">{{ range .Params }}{{ .Key }}={{ .Value }} {{ end }}</p>
       {{- end }}
@@ -66,7 +72,7 @@
     <h3>{{ .L.T "settings.devices.add_heading" }}</h3>
     <form method="post" action="/settings/devices" class="stack">
       <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
-      {{ template "field" (dict "ID" "new-device-name" "Label" (.L.T "settings.devices.name") "Type" "text") }}
+      {{ template "field" (dict "ID" "new-device-name" "Label" (.L.T "settings.devices.name") "Hint" (.L.T "settings.devices.name_hint") "Type" "text") }}
       <div class="grid grid--2">
         <div class="field">
           <label class="field__label" for="new-device-kind">{{ .L.T "settings.devices.kind" }}</label>

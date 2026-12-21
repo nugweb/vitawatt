@@ -179,6 +179,11 @@
   gap: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
+.device-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 
 .section {
   display: flex;

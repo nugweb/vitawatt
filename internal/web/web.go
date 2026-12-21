@@ -31,6 +31,9 @@ type Options struct {
 	Demo bool
 	// Devices supplies scanner, port lister, prober and read tester for the wizard.
 	Devices *device.Services
+	// DeviceApplier receives the configured device list after wizard or
+	// settings changes so the running collector applies them without restart.
+	DeviceApplier device.Applier
 	// TelegramConfigured reports whether a bot token is present in the environment.
 	TelegramConfigured bool
 	// InverterSettings coordinates gated inverter setting changes. Nil builds

@@ -80,6 +80,25 @@
         icon.setAttribute("href", href.split("#")[0] + "#" + data.status_icon);
       }
       setText(root.querySelector("[data-updated]"), data.updated_text);
+      if (data.devices && data.devices.length) {
+        var byId = {};
+        data.devices.forEach(function (d) { byId[d.id] = d; });
+        each("[data-device]", function (node) {
+          var d = byId[node.getAttribute("data-device")];
+          if (!d) return;
+          node.setAttribute("data-device-state", d.state || "");
+          var label = node.querySelector("[data-device-state-label]");
+          if (label) {
+            setText(label, d.state_label);
+            label.setAttribute("class", "pill pill--" + (d.pill || "info"));
+          }
+          var err = node.querySelector("[data-device-error]");
+          if (err) {
+            setText(err, d.error || "");
+            err.hidden = !d.error;
+          }
+        });
+      }
       (data.cards || []).forEach(function (card) {
         var el = root.querySelector('[data-card="' + card.kind + '"]');
         if (!el) return;

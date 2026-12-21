@@ -62,6 +62,12 @@ func (s *LiveSource) Snapshot(ctx context.Context) (Input, error) {
 		}
 	}
 
+	// With no configured devices in real mode there is nothing to show, even
+	// if old samples remain in the database from a previous configuration.
+	if s.Supervisor != nil && len(in.Devices) == 0 && !s.Demo {
+		return in, nil
+	}
+
 	// After a restart the supervisor may not have polled yet; the last stored
 	// samples are still the honest current state, marked with their age.
 	if s.DB != nil {

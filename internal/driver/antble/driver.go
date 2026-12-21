@@ -68,14 +68,15 @@ const maxCells = 32
 
 // BMSDriver implements driver.Driver for an ANT BMS.
 type BMSDriver struct {
-	backend   Backend
-	address   string
-	timeout   time.Duration
-	mu        sync.Mutex
-	transport Transport
-	parser    Parser
-	model     string
-	cellCount int
+	backend       Backend
+	address       string
+	timeout       time.Duration
+	mu            sync.Mutex
+	transport     Transport
+	parser        Parser
+	model         string
+	cellCount     int
+	handshakeDone bool
 }
 
 // NewDriver opens a connection to address through backend.
@@ -138,6 +139,16 @@ func (d *BMSDriver) Poll(ctx context.Context) (map[metric.ID]float64, error) {
 			return nil, err
 		}
 		d.transport = tr
+		d.handshakeDone = false
+	}
+	// The upstream ANT client asks for device info right after subscribing,
+	// then requests status frames. Both are whitelisted read-only frames.
+	if !d.handshakeDone {
+		if err := d.transport.Write(ctx, DeviceInfoRequest); err != nil {
+			_ = d.closeLocked()
+			return nil, fmt.Errorf("ant-ble: write device info request: %w", err)
+		}
+		d.handshakeDone = true
 	}
 	if err := d.transport.Write(ctx, StatusRequest); err != nil {
 		_ = d.closeLocked()
@@ -191,6 +202,7 @@ func (d *BMSDriver) closeLocked() error {
 	err := d.transport.Close()
 	d.transport = nil
 	d.parser = Parser{}
+	d.handshakeDone = false
 	return err
 }
 

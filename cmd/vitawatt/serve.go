@@ -57,7 +57,7 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 	if _, err := authSvc.EnsureSetupToken(ctx, log, setupBaseURL(cfg.Listen), time.Now()); err != nil {
 		return err
 	}
-	homeSource, eventBus, stopCollector, err := startCollector(ctx, cfg, db, log)
+	homeSource, eventBus, applier, stopCollector, err := startCollector(ctx, cfg, db, log)
 	if err != nil {
 		return err
 	}
@@ -79,7 +79,7 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 			}
 		}()
 	}
-	handler, err := routerWithSource(cfg, log, authSvc, homeSource)
+	handler, err := routerWithSource(cfg, log, authSvc, homeSource, applier)
 	if err != nil {
 		return err
 	}
@@ -98,10 +98,10 @@ func setupBaseURL(listen string) string {
 }
 
 func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.Handler, error) {
-	return routerWithSource(cfg, log, authSvc, nil)
+	return routerWithSource(cfg, log, authSvc, nil, nil)
 }
 
-func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Service, homeSource status.Source) (http.Handler, error) {
+func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Service, homeSource status.Source, applier device.Applier) (http.Handler, error) {
 	services := device.DefaultServices(cfg.Demo)
 	if !cfg.Demo {
 		services.Prober = probe.DeviceProber{}
@@ -117,7 +117,7 @@ func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Servic
 		Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc,
 		TrustedProxies: cfg.TrustedProxies, Home: homeSource,
 		Demo: cfg.Demo, TelegramConfigured: cfg.TelegramToken != "",
-		Devices: services,
+		Devices: services, DeviceApplier: applier,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("set up web layer: %w", err)

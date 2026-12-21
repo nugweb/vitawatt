@@ -70,7 +70,7 @@
         </label>
         {{- end }}
       </fieldset>
-      {{ template "field" (dict "ID" "bms-name" "Label" (.L.T "wizard.device_name") "Type" "text") }}
+      {{ template "field" (dict "ID" "bms-name" "Label" (.L.T "wizard.device_name") "Type" "text" "Value" .Data.DefaultBMSName) }}
       <div class="cluster">
         <button class="btn" type="submit" name="action" value="test">{{ .L.T "wizard.test" }}</button>
         <button class="btn btn--primary" type="submit" name="action" value="save">{{ .L.T "wizard.save_next" }}</button>
@@ -105,7 +105,7 @@
           {{- end }}
         </select>
       </div>
-      {{ template "field" (dict "ID" "inverter-name" "Label" (.L.T "wizard.device_name") "Type" "text") }}
+      {{ template "field" (dict "ID" "inverter-name" "Label" (.L.T "wizard.device_name") "Type" "text" "Value" .Data.DefaultInverterName) }}
       <div class="cluster">
         <button class="btn" type="submit" name="action" value="probe">{{ .L.T "wizard.probe" }}</button>
         <button class="btn" type="submit" name="action" value="test">{{ .L.T "wizard.test" }}</button>

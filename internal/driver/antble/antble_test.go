@@ -90,6 +90,44 @@ func TestRealFixtureDecodesStatus(t *testing.T) {
 	}
 }
 
+func TestRealLiveFixtureDecodesStatus(t *testing.T) {
+	frame := loadFixture(t, "status_real_live.hex")
+	p := &Parser{}
+	frames := p.Feed(frame)
+	if len(frames) != 1 || frames[0].Function != funcStatus {
+		t.Fatalf("frames = %+v", frames)
+	}
+	st, err := DecodeStatus(frames[0].Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.BatteryStatus != 2 || len(st.Cells) != 8 || len(st.Temperatures) != 2 {
+		t.Fatalf("status header = %+v", st)
+	}
+	if st.TotalVoltage != 26.84 || st.SOC != 52 || st.SOH != 100 {
+		t.Errorf("voltage/SOC/SOH = %v/%v/%v", st.TotalVoltage, st.SOC, st.SOH)
+	}
+	if round3(st.CurrentA) != -8.2 || st.PowerW != -217 {
+		t.Errorf("raw current/power = %v/%v, want -8.2/-217", st.CurrentA, st.PowerW)
+	}
+	if st.MOSFETTemp != 30 || st.BalancerTemp != 30 || st.Temperatures[0] != 30 || st.Temperatures[1] != 30 {
+		t.Errorf("temperatures = mosfet %v balancer %v sensors %v", st.MOSFETTemp, st.BalancerTemp, st.Temperatures)
+	}
+	if st.CellMax != 3.358 || st.CellMin != 3.352 || st.CellDelta != 0.006 {
+		t.Errorf("cell summary = %v/%v/%v", st.CellMax, st.CellMin, st.CellDelta)
+	}
+	if st.Cells[0] != 3.352 || st.Cells[7] != 3.358 {
+		t.Errorf("cells = %v", st.Cells)
+	}
+	m := Metrics(st)
+	if m[metric.BMSVoltage] != 26.84 || m[metric.BMSSOC] != 52 || m[metric.BMSCurrent] != 8.2 || m[metric.BMSPower] != 217 {
+		t.Errorf("metrics = %+v", m)
+	}
+	if m[metric.BMSTempPack1] != 30 || m[metric.BMSTempPack2] != 30 || m[metric.CellVoltage(8)] != 3.358 {
+		t.Errorf("temperatures/cell 8 = %v/%v/%v", m[metric.BMSTempPack1], m[metric.BMSTempPack2], m[metric.CellVoltage(8)])
+	}
+}
+
 func TestRealFixtureDeviceInfoWithExtraSection(t *testing.T) {
 	frame := loadFixture(t, "device_info_real.hex")
 	p := &Parser{}
@@ -264,15 +302,18 @@ func TestDriverPollsCapturedFrameWithWhitelistedWrites(t *testing.T) {
 	}
 	tr.mu.Lock()
 	defer tr.mu.Unlock()
-	if len(tr.writes) != 1 {
-		t.Fatalf("writes = %d, want 1 status request", len(tr.writes))
+	if len(tr.writes) != 2 {
+		t.Fatalf("writes = %d, want device info handshake and status request", len(tr.writes))
 	}
-	for _, w := range tr.writes {
+	for i, w := range tr.writes {
 		if !IsReadCommand(w) {
 			t.Errorf("driver wrote a non-whitelisted command: %x", w)
 		}
-		if string(w) != string(StatusRequest) {
-			t.Errorf("write = %x, want status request", w)
+		if i == 0 && string(w) != string(DeviceInfoRequest) {
+			t.Errorf("first write = %x, want device info request", w)
+		}
+		if i == 1 && string(w) != string(StatusRequest) {
+			t.Errorf("second write = %x, want status request", w)
 		}
 	}
 	if !tr.closed {
