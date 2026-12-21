@@ -190,3 +190,21 @@ func TestPartialMetricsDoNotInventValues(t *testing.T) {
 		t.Errorf("partial metrics condition = %+v", report.Condition)
 	}
 }
+
+func TestInUseDeviceGetsPlainLanguageStatus(t *testing.T) {
+	now := time.Date(2026, 6, 21, 19, 0, 0, 0, time.UTC)
+	r := status.Analyze(status.Input{
+		Now: now,
+		Devices: []status.Device{{
+			ID: "bms-1", Name: "Battery monitor", Source: metric.BMS,
+			State: driver.StateDisconnected, LastSuccess: now.Add(-time.Minute),
+			Err: "ant-ble: device is already connected to another client; disconnect the desktop or phone BMS app and try again",
+		}},
+	})
+	if r.Condition.Key != "status.device_in_use" {
+		t.Fatalf("condition = %+v, want status.device_in_use", r.Condition)
+	}
+	if r.Condition.Params["device"] != "Battery monitor" {
+		t.Errorf("device param = %v", r.Condition.Params["device"])
+	}
+}

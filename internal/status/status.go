@@ -6,6 +6,7 @@ package status
 import (
 	"context"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/driver"
@@ -163,8 +164,17 @@ func Analyze(in Input) Report {
 	}
 	r.LastUpdate = latest
 	anyDevice := len(r.Devices) > 0
+	inUseDevice := ""
 	for _, d := range r.Devices {
 		age := now.Sub(d.LastSuccess)
+		if d.Err != "" && strings.Contains(d.Err, "already connected to another client") {
+			if inUseDevice == "" {
+				inUseDevice = d.Name
+				if inUseDevice == "" {
+					inUseDevice = d.ID
+				}
+			}
+		}
 		if d.State == driver.StateDisconnected || d.LastSuccess.IsZero() || age > disconnectedAfter {
 			r.Disconnected = true
 			continue
@@ -278,6 +288,9 @@ func Analyze(in Input) Report {
 	// Priority order: freshness, faults, battery protection, grid outage,
 	// environmental warnings, then normal operating states.
 	switch {
+	case inUseDevice != "":
+		r.Condition = Condition{Level: LevelWarn, Icon: "bluetooth-off", Key: "status.device_in_use",
+			Params: map[string]any{"device": inUseDevice}}
 	case r.Disconnected:
 		if !latest.IsZero() {
 			r.Condition = Condition{Level: LevelWarn, Icon: "plug-zap", Key: "status.disconnected_since",

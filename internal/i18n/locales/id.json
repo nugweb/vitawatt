@@ -504,5 +504,7 @@
   "wizard.error.save": "Perangkat gagal disimpan. Periksa nama dan pilihan.",
   "wizard.error.probe": "Probe tidak bisa membuka port. Periksa kabel dan izin akses.",
   "wizard.error.probe_incompatible": "Port menjawab tetapi protokol yang didukung tidak dikenali.",
-  "wizard.error.battery": "Isi kimia yang valid, tegangan nominal positif, dan kapasitas positif."
+  "wizard.error.battery": "Isi kimia yang valid, tegangan nominal positif, dan kapasitas positif.",
+  "settings.error.test_in_use": "Perangkat sedang tersambung ke aplikasi lain. Putuskan aplikasi BMS di desktop atau HP, lalu tes lagi.",
+  "status.device_in_use": "Data {device} tidak tersedia: perangkat tersambung ke aplikasi lain. Putuskan aplikasi BMS di desktop atau HP dan koneksi akan tersambung ulang otomatis."
 }

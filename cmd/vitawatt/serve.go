@@ -14,6 +14,8 @@ import (
 
 	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/config"
+	"github.com/OWNER/vitawatt/internal/device"
+	"github.com/OWNER/vitawatt/internal/driver/antble"
 	"github.com/OWNER/vitawatt/internal/server"
 	"github.com/OWNER/vitawatt/internal/status"
 	"github.com/OWNER/vitawatt/internal/store"
@@ -52,7 +54,7 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 	if _, err := authSvc.EnsureSetupToken(ctx, log, setupBaseURL(cfg.Listen), time.Now()); err != nil {
 		return err
 	}
-	homeSource, stopCollector, err := startDemoCollector(ctx, cfg, db, log)
+	homeSource, stopCollector, err := startCollector(ctx, cfg, db, log)
 	if err != nil {
 		return err
 	}
@@ -80,10 +82,19 @@ func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.H
 }
 
 func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Service, homeSource status.Source) (http.Handler, error) {
+	services := device.DefaultServices(cfg.Demo)
+	if !cfg.Demo {
+		if backend, berr := antble.NewBlueZ(); berr == nil {
+			services.Scanner = antble.NewDeviceScanner(backend)
+		} else {
+			log.Warn("BLE scanner unavailable", "err", berr)
+		}
+	}
 	webRouter, err := web.NewRouter(web.Options{
 		Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc,
 		TrustedProxies: cfg.TrustedProxies, Home: homeSource,
 		Demo: cfg.Demo, TelegramConfigured: cfg.TelegramToken != "",
+		Devices: services,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("set up web layer: %w", err)

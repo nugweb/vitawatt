@@ -8,6 +8,7 @@ import (
 
 	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/device"
+	"github.com/OWNER/vitawatt/internal/driver/antble"
 	"github.com/OWNER/vitawatt/internal/metric"
 )
 
@@ -363,6 +364,8 @@ func testErrorKey(err error) string {
 		return "settings.error.test_unsupported"
 	case errors.Is(err, device.ErrNoPort):
 		return "settings.error.test_port"
+	case errors.Is(err, antble.ErrInUse):
+		return "settings.error.test_in_use"
 	default:
 		return "settings.error.test_failed"
 	}

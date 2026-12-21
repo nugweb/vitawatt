@@ -507,5 +507,7 @@
   "wizard.error.save": "The device could not be saved. Check the name and selection.",
   "wizard.error.probe": "The probe could not open the port. Check the cable and permissions.",
   "wizard.error.probe_incompatible": "The port answered but no supported protocol was recognized.",
-  "wizard.error.battery": "Enter a valid chemistry, a positive nominal voltage, and a positive capacity."
+  "wizard.error.battery": "Enter a valid chemistry, a positive nominal voltage, and a positive capacity.",
+  "settings.error.test_in_use": "The device is connected to another app. Disconnect the desktop or phone BMS app, then test again.",
+  "status.device_in_use": "Data from {device} is unavailable: it is connected to another app. Disconnect the desktop or phone BMS app and it will reconnect automatically."
 }
