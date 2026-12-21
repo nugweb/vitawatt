@@ -1,0 +1,20 @@
+# Keep the image build context small and free of secrets or local planning data.
+.git
+.gitignore
+.gitattributes
+/tmp
+/docs/prd
+/docs/task
+/data
+/vitawatt
+/dist
+/coverage*
+*.test
+*.out
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+compose*.yaml
+compose*.yml

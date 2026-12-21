@@ -1,0 +1,64 @@
+# Example VitaWatt stack. Copy .env.example to .env and adjust it before use.
+# For a first look at the demo/simulator, set VITAWATT_DEMO=true in .env.
+#
+# The container runs as UID/GID 65532 with a read-only root filesystem and no
+# Linux capabilities. The data directory is bind-mounted from ./data; create it
+# with permissions for the container user first, for example:
+#   mkdir -p data && sudo chown -R 65532:65532 data
+#
+# The published port binds to 127.0.0.1 only. To reach it from the LAN, put a
+# reverse proxy with HTTPS in front of it (see the comments below) or change
+# the bind address deliberately after reading the security notes in SECURITY.md.
+services:
+  vitawatt:
+    image: vitawatt:local
+    build:
+      context: .
+      args:
+        VERSION: ${VITAWATT_VERSION:-dev}
+        COMMIT: ${VITAWATT_COMMIT:-unknown}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "65532:65532"
+    ports:
+      # Change only the left side if the host port is already in use.
+      - "127.0.0.1:${VITAWATT_PORT:-31101}:8080"
+    environment:
+      VITAWATT_LISTEN: 0.0.0.0:8080
+      VITAWATT_DATA_DIR: /data
+      VITAWATT_DEMO: ${VITAWATT_DEMO:-false}
+      VITAWATT_DEV: ${VITAWATT_DEV:-false}
+      VITAWATT_LOG_LEVEL: ${VITAWATT_LOG_LEVEL:-info}
+      VITAWATT_LOG_FORMAT: ${VITAWATT_LOG_FORMAT:-text}
+      VITAWATT_TZ: ${VITAWATT_TZ:-UTC}
+      VITAWATT_TRUSTED_PROXIES: ${VITAWATT_TRUSTED_PROXIES:-}
+      # Leave this empty unless you mounted a Docker secret file; a non-empty
+      # path that does not exist makes the config loader refuse to start.
+      VITAWATT_TELEGRAM_TOKEN_FILE: ${VITAWATT_TELEGRAM_TOKEN_FILE:-}
+    volumes:
+      - ./data:/data
+      # BLE uses the host's system D-Bus socket, never privileged mode.
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      # Serial access: allow ttyUSB (major 188) through the device cgroup and
+      # mount /dev. Do not use `devices:` here: it makes the container fail to
+      # start when no serial adapter is plugged in. The app reports missing
+      # devices instead of crashing.
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 188:* rwm"
+    # Optional secrets example (Docker Compose secrets):
+    # secrets:
+    #   - telegram_token
+    # secrets:
+    #   telegram_token:
+    #     file: ./secrets/telegram_token
+    #
+    # Reverse proxy example: bind the proxy to 127.0.0.1 as well and publish
+    # this service only on the proxy network, or keep the 127.0.0.1 port and
+    # point a local proxy at http://127.0.0.1:31101.

@@ -1,0 +1,42 @@
+# Raspberry Pi example for a 64-bit (linux/arm64) board.
+# Keep ./data owned by UID/GID 65532 before the first start:
+#   mkdir -p data && sudo chown -R 65532:65532 data
+#
+# The port stays on 127.0.0.1. Put Caddy, nginx, or another reverse proxy with
+# HTTPS on the same host and proxy to http://127.0.0.1:31101.
+services:
+  vitawatt:
+    image: ghcr.io/OWNER/vitawatt:latest
+    platform: linux/arm64
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "65532:65532"
+    ports:
+      - "127.0.0.1:${VITAWATT_PORT:-31101}:8080"
+    environment:
+      VITAWATT_LISTEN: 0.0.0.0:8080
+      VITAWATT_DATA_DIR: /data
+      VITAWATT_DEMO: ${VITAWATT_DEMO:-false}
+      VITAWATT_LOG_LEVEL: ${VITAWATT_LOG_LEVEL:-info}
+      VITAWATT_LOG_FORMAT: ${VITAWATT_LOG_FORMAT:-json}
+      VITAWATT_TZ: ${VITAWATT_TZ:-Asia/Jakarta}
+      VITAWATT_TRUSTED_PROXIES: ${VITAWATT_TRUSTED_PROXIES:-}
+      VITAWATT_TELEGRAM_TOKEN_FILE: ${VITAWATT_TELEGRAM_TOKEN_FILE:-}
+    volumes:
+      - ./data:/data
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 188:* rwm"
+    # Reverse proxy labels (Traefik example; adapt to your proxy):
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.vitawatt.rule=Host(`solar.example.com`)"
+    #   - "traefik.http.routers.vitawatt.tls=true"
+    #   - "traefik.http.services.vitawatt.loadbalancer.server.port=8080"
