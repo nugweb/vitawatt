@@ -197,9 +197,9 @@ func TestForgedForwardedHeadersIgnoredAndTrustedProxyUsed(t *testing.T) {
 	if rec.Header().Get("Strict-Transport-Security") == "" {
 		t.Error("trusted X-Forwarded-Proto https should emit HSTS")
 	}
-	ck := findCookie(rec, "vw_csrf")
-	if ck == nil || !ck.Secure {
-		t.Fatalf("trusted HTTPS proxy should issue Secure CSRF cookie: %+v", ck)
+	ck := findCookie(rec, "__Host-vw_csrf")
+	if ck == nil || !ck.Secure || !ck.HttpOnly || ck.Path != "/" || ck.Domain != "" || ck.SameSite != http.SameSiteLaxMode {
+		t.Fatalf("trusted HTTPS proxy should issue Secure __Host- CSRF cookie: %+v", ck)
 	}
 	body := url.Values{
 		"username": {"admin"}, "password": {"correct horse battery"}, "csrf_token": {ck.Value},

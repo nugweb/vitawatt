@@ -127,14 +127,14 @@ func (h *webHarness) csrfCredential(method, target string, cookies []*http.Cooki
 		if c.Name == "vw_session" || c.Name == "__Host-vw_session" {
 			return middleware.CSRFTokenForSessionToken(c.Value), nil
 		}
-		if c.Name == middleware.CSRFCookieName {
+		if c.Name == middleware.CSRFCookieName || c.Name == middleware.CSRFCookieNameHTTPS {
 			return c.Value, nil
 		}
 	}
 	// Fetch the anonymous page so the server issues its double-submit cookie.
 	rec := h.rawRequest(http.MethodGet, target, nil, cookies...)
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == middleware.CSRFCookieName {
+		if c.Name == middleware.CSRFCookieName || c.Name == middleware.CSRFCookieNameHTTPS {
 			return c.Value, []*http.Cookie{c}
 		}
 	}

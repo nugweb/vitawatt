@@ -16,6 +16,9 @@ const (
 	// CSRFCookieName holds the anonymous CSRF secret. Authenticated requests
 	// derive their token from the session cookie instead.
 	CSRFCookieName = "vw_csrf"
+	// CSRFCookieNameHTTPS is the anonymous CSRF cookie name under HTTPS.
+	// The __Host- prefix is only valid over HTTPS with Secure and Path=/.
+	CSRFCookieNameHTTPS = "__Host-" + CSRFCookieName
 	// CSRFFormField is the hidden form field name.
 	CSRFFormField = "csrf_token"
 	// CSRFHeaderName is the fetch/XHR header name.
@@ -112,11 +115,23 @@ func (c *CSRF) Protect(next http.Handler, onError func(http.ResponseWriter, *htt
 	})
 }
 
+func (c *CSRF) cookieName(r *http.Request) string {
+	name := c.cfg.CookieName
+	if name == "" {
+		name = CSRFCookieName
+	}
+	if c.cfg.Secure(r) && !strings.HasPrefix(name, "__Host-") {
+		return "__Host-" + name
+	}
+	return name
+}
+
 func (c *CSRF) token(r *http.Request, create bool) (string, *http.Cookie) {
 	if st := c.sessionToken(r); st != "" {
 		return CSRFTokenForSessionToken(st), nil
 	}
-	if ck, err := r.Cookie(c.cfg.CookieName); err == nil && len(ck.Value) >= 32 {
+	name := c.cookieName(r)
+	if ck, err := r.Cookie(name); err == nil && len(ck.Value) >= 32 {
 		return ck.Value, nil
 	}
 	if !create {
@@ -128,7 +143,7 @@ func (c *CSRF) token(r *http.Request, create bool) (string, *http.Cookie) {
 	}
 	value := base64.RawURLEncoding.EncodeToString(raw)
 	cookie := &http.Cookie{ //nolint:gosec // Secure follows the effective HTTPS flag; HttpOnly and SameSite are always set
-		Name:     c.cfg.CookieName,
+		Name:     name,
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
