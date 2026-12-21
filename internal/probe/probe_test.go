@@ -175,14 +175,18 @@ func TestProbeRejectsWriteCommandsBeforeSendingBytes(t *testing.T) {
 }
 
 func TestRedactionOfSerialNumbersAndPrivatePaths(t *testing.T) {
-	fixture := "QID: VW-SIM-00000001\nSerial: ABCDEF123456\nport /home/alice/vitawatt/data /dev/ttyUSB0 AA:BB:CC:DD:EE:FF"
+	qid := "VW-SIM-00000001"
+	serial := "ABCDEF123456"
+	privatePath := "/mnt/example/vitawatt/data"
+	address := "00:00:5E:00:53:01"
+	fixture := "QID: " + qid + "\nSerial: " + serial + "\nport " + privatePath + " /dev/ttyUSB0 " + address
 	got := Redact(fixture)
-	for _, secret := range []string{"VW-SIM-00000001", "ABCDEF123456", "/home/alice", "/dev/ttyUSB0", "AA:BB:CC:DD:EE:FF"} {
+	for _, secret := range []string{qid, serial, privatePath, "/dev/ttyUSB0", address} {
 		if strings.Contains(got, secret) {
 			t.Errorf("Redact left %q in %q", secret, got)
 		}
 	}
-	if v := RedactValue("QID", "VW-SIM-00000001"); v != "[redacted]" {
+	if v := RedactValue("QID", qid); v != "[redacted]" {
 		t.Errorf("RedactValue(QID) = %q", v)
 	}
 }

@@ -56,3 +56,20 @@ func TestEnvExampleDocumentsEveryConfigVariable(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigurationDocMentionsEveryConfigVariable(t *testing.T) {
+	path := filepath.Join("..", "..", "docs", "configuration.md")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read docs/configuration.md: %v", err)
+	}
+	text := string(raw)
+	for _, v := range Vars {
+		if !strings.Contains(text, "`"+v.Name+"`") {
+			t.Errorf("docs/configuration.md is missing %s", v.Name)
+		}
+		if !strings.Contains(text, "`"+v.Name+"_FILE`") {
+			t.Errorf("docs/configuration.md is missing %s_FILE", v.Name)
+		}
+	}
+}

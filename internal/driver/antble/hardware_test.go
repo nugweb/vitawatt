@@ -12,14 +12,15 @@ import (
 	"github.com/OWNER/vitawatt/internal/metric"
 )
 
-// TestHardwareRead talks to the reference ANT BMS over BlueZ. Run manually
-// with the desktop/phone BMS app disconnected:
+// TestHardwareRead talks to a real ANT BMS over BlueZ. Run manually with the
+// desktop/phone BMS app disconnected and VITAWATT_HARDWARE_BLE_ADDRESS set to
+// the device address:
 //
-//	go test -tags hardware ./internal/driver/antble -run TestHardwareRead -v
+//	VITAWATT_HARDWARE_BLE_ADDRESS=00:00:5E:00:53:01 go test -tags hardware ./internal/driver/antble -run TestHardwareRead -v
 func TestHardwareRead(t *testing.T) {
 	address := os.Getenv("VITAWATT_HARDWARE_BLE_ADDRESS")
 	if address == "" {
-		address = "4E:D4:AC:9F:42:5F"
+		t.Skip("set VITAWATT_HARDWARE_BLE_ADDRESS to run against a real ANT BMS")
 	}
 	backend, err := NewBlueZ()
 	if err != nil {

@@ -1,7 +1,7 @@
 // Package antble reads ANT BMS battery monitors over Bluetooth Low Energy
 // through BlueZ's D-Bus API. The protocol decoder follows the community
 // esphome-ant-bms / ant_bms_ble implementation and is verified against frames
-// captured from the reference ANT@BLE16ZNUB-PD78 device.
+// captured from a reference ANT BMS device.
 package antble
 
 import "fmt"

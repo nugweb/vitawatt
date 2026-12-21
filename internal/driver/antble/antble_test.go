@@ -353,7 +353,7 @@ func TestSupervisorReconnectsWithoutRestart(t *testing.T) {
 
 func TestScannerAndAdapterForWizard(t *testing.T) {
 	backend := &fakeBackend{scans: []Device{
-		{Name: "ANT BMS", Address: "4E:D4:AC:9F:42:5F", RSSI: -48},
+		{Name: "ANT BMS", Address: "00:00:5E:00:53:01", RSSI: -48},
 		{Name: "Other", Address: "AA:BB", RSSI: -70},
 	}}
 	adapter := NewDeviceScanner(backend)
@@ -362,7 +362,7 @@ func TestScannerAndAdapterForWizard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(devs) != 2 || devs[0].Name != "ANT BMS" || devs[0].RSSI != -48 || devs[0].Address != "4E:D4:AC:9F:42:5F" {
+	if len(devs) != 2 || devs[0].Name != "ANT BMS" || devs[0].RSSI != -48 || devs[0].Address != "00:00:5E:00:53:01" {
 		t.Fatalf("devices = %+v", devs)
 	}
 }

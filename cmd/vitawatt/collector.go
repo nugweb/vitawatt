@@ -108,7 +108,11 @@ func startDemoCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 	if !cfg.Demo {
 		return nil, nil, func() {}, nil
 	}
-	world := simulator.NewWorld(simulator.Options{Seed: 1, Location: cfg.Location})
+	world := simulator.NewWorld(simulator.Options{
+		Seed:       1,
+		Location:   cfg.Location,
+		InitialSOC: simulator.DefaultInitialSOC,
+	})
 	reg := driver.NewRegistry()
 	simulator.Register(reg, world)
 	sup := driver.NewSupervisor(reg, driver.Options{Log: log, Interval: 5 * time.Second})
