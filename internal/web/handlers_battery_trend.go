@@ -4,7 +4,6 @@ import (
 	"context"
 	"html/template"
 	"math"
-	"sort"
 	"time"
 
 	"github.com/nugweb/vitawatt/internal/chart"
@@ -12,6 +11,7 @@ import (
 	"github.com/nugweb/vitawatt/internal/history"
 	"github.com/nugweb/vitawatt/internal/i18n"
 	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/order"
 )
 
 type batteryTrendRangeDef struct {
@@ -35,6 +35,7 @@ type batteryTrendRow struct {
 	Time  string
 	Value string
 	Range string
+	at    time.Time
 }
 
 type batteryTrendChart struct {
@@ -74,6 +75,8 @@ type batteryTrendView struct {
 	Events      []batteryTrendEvent
 	EventLegend []batteryTrendEventLegend
 	HasEvents   bool
+	LastData    string
+	ZoneName    string
 }
 
 type eventMarkerSpec struct {
@@ -159,12 +162,7 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 			})
 		}
 	}
-	sort.Slice(relevant, func(i, j int) bool {
-		if relevant[i].StartedAt.Equal(relevant[j].StartedAt) {
-			return relevant[i].ID < relevant[j].ID
-		}
-		return relevant[i].StartedAt.Before(relevant[j].StartedAt)
-	})
+	relevant = order.NewestFirst(relevant, func(ev events.Event) time.Time { return ev.StartedAt })
 	seenLegend := map[string]bool{}
 	for _, ev := range relevant {
 		spec := eventMarkerSpecs[ev.Code]
@@ -221,7 +219,7 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 		for si, rs := range rangesOf {
 			format := rowFormats[si]
 			for _, p := range rs.Points {
-				row := batteryTrendRow{Time: timeFormatTable(p.At)}
+				row := batteryTrendRow{Time: timeFormatTable(p.At), at: p.At}
 				if !p.Valid {
 					row.Value = l.T("history.gap")
 				} else {
@@ -235,6 +233,7 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 				out.Rows = append(out.Rows, row)
 			}
 		}
+		out.Rows = order.NewestFirst(out.Rows, func(r batteryTrendRow) time.Time { return r.at })
 		return out
 	}
 
@@ -785,7 +784,7 @@ func buildHealthTrendItem(l i18n.Localizer, id, title string, series history.Tre
 	}
 	item := &batteryTrendChart{ID: id, Title: title}
 	for _, p := range series.Points {
-		row := batteryTrendRow{Time: l.DateTime(p.At)}
+		row := batteryTrendRow{Time: l.DateTime(p.At), at: p.At}
 		if !p.Valid {
 			row.Value = l.T("history.gap")
 		} else {
@@ -793,6 +792,7 @@ func buildHealthTrendItem(l i18n.Localizer, id, title string, series history.Tre
 		}
 		item.Rows = append(item.Rows, row)
 	}
+	item.Rows = order.NewestFirst(item.Rows, func(r batteryTrendRow) time.Time { return r.at })
 	switch {
 	case !changed:
 		if prefix == "soh" {

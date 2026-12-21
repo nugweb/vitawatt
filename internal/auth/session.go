@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/nugweb/vitawatt/internal/order"
 )
 
 // Session is one server-side login session. Only the token hash is stored.
@@ -319,7 +321,7 @@ func (s *Service) ListSessions(ctx context.Context, userID int64, now time.Time)
 	now = s.nowOr(now)
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, revoked_at
-		FROM sessions WHERE user_id = ? AND revoked_at IS NULL ORDER BY id DESC`, userID)
+		FROM sessions WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC, id DESC`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("auth: list sessions: %w", err)
 	}
@@ -335,7 +337,10 @@ func (s *Service) ListSessions(ctx context.Context, userID int64, now time.Time)
 		}
 		out = append(out, sess)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return order.NewestFirst(out, func(s Session) time.Time { return s.CreatedAt }), nil
 }
 
 func (s *Service) revokeUserSessions(ctx context.Context, userID int64, username string, now time.Time, ip, reason string) error {

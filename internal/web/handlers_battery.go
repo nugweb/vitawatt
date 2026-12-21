@@ -55,7 +55,25 @@ func (w *Web) latestValues(ctx context.Context) (map[metric.ID]float64, time.Tim
 			for id, v := range in.Values {
 				values[id] = v
 			}
-			return values, in.Now, nil
+			var latest time.Time
+			for _, dev := range in.Devices {
+				if dev.LastSuccess.After(latest) {
+					latest = dev.LastSuccess
+				}
+			}
+			if latest.IsZero() && w.auth != nil && w.auth.DB() != nil {
+				if snaps, lerr := history.Latest(ctx, w.auth.DB(), w.dataOrigin(ctx)); lerr == nil {
+					for _, snap := range snaps {
+						if snap.At.After(latest) {
+							latest = snap.At
+						}
+					}
+				}
+			}
+			if latest.IsZero() {
+				latest = in.Now
+			}
+			return values, latest, nil
 		}
 	}
 	if w.auth == nil || w.auth.DB() == nil {
@@ -120,6 +138,8 @@ func (w *Web) handleBattery(wr http.ResponseWriter, r *http.Request, user auth.U
 			w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
 			return
 		}
+		trend.LastData = lastDataLine(p.L, now)
+		trend.ZoneName = p.L.LocationName()
 		view.Trend = trend
 	}
 	p.Data = view

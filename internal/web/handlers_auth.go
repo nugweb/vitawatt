@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nugweb/vitawatt/internal/auth"
+	"github.com/nugweb/vitawatt/internal/order"
 )
 
 // ClientIP returns the effective client address without its port. The proxy
@@ -167,6 +168,7 @@ func (w *Web) registerAuthRoutes(rt *Router) error {
 		{"GET /export", PolicyLogin, w.authed(w.handleExport)},
 		{"GET /export/download", PolicyLogin, w.authed(w.handleExportDownload)},
 		{"GET /account", PolicyLogin, w.authed(w.handleAccount)},
+		{"POST /account/preferences", PolicyLogin, w.authed(w.handleAccountPreferences)},
 		{"GET /account/password", PolicyLogin, w.authed(w.handlePasswordGet)},
 		{"POST /account/password", PolicyLogin, w.authed(w.handlePasswordPost)},
 		{"GET /account/2fa", PolicyLogin, w.authed(w.handle2FAGet)},
@@ -259,7 +261,9 @@ func (w *Web) handleSetupGet(wr http.ResponseWriter, r *http.Request) {
 	} else if err := w.auth.CheckSetupToken(r.Context(), token, time.Time{}); err != nil {
 		errKey = authErrorKey(err)
 	}
-	w.renderAuthPage(wr, r, http.StatusOK, "setup", "auth.setup.title", map[string]any{"Token": token}, errKey)
+	w.renderAuthPage(wr, r, http.StatusOK, "setup", "auth.setup.title", map[string]any{
+		"Token": token, "Timezone": w.instanceTimezoneName(),
+	}, errKey)
 }
 
 func (w *Web) handleSetupPost(wr http.ResponseWriter, r *http.Request) {
@@ -385,18 +389,58 @@ func (w *Web) handleResetPost(wr http.ResponseWriter, r *http.Request) {
 	http.Redirect(wr, r, "/login?reset=1", http.StatusSeeOther)
 }
 
-func (w *Web) handleAccount(wr http.ResponseWriter, r *http.Request, user auth.User, sess auth.Session) {
+func (w *Web) renderAccount(wr http.ResponseWriter, r *http.Request, user auth.User, sess auth.Session, status int, errorsKey string) {
 	sessions, err := w.auth.ListSessions(r.Context(), user.ID, time.Time{})
 	if err != nil {
 		w.opts.Log.Error("list sessions", "err", err)
 		w.renderError(wr, r, user, http.StatusInternalServerError, "error.internal")
 		return
 	}
+	sessions = order.NewestFirst(sessions, func(s auth.Session) time.Time { return s.CreatedAt })
 	remaining, _ := w.auth.RecoveryCodesRemaining(r.Context(), user.ID)
-	w.renderAuthPage(wr, r, http.StatusOK, "account", "auth.account.title", map[string]any{
+	instanceZone := w.instanceTimezoneNameFor(r.Context())
+	l := w.r.NewPage(r, w.opts.Location, "").L
+	timezoneDisplay := user.Timezone
+	if timezoneDisplay == "" {
+		timezoneDisplay = l.T("auth.account.timezone_following", "instance", instanceZone)
+	}
+	timezoneNote := ""
+	if user.Timezone != "" && user.Timezone != instanceZone {
+		timezoneNote = l.T("auth.account.timezone_mismatch", "account", user.Timezone, "instance", instanceZone)
+	}
+	w.renderAuthPage(wr, r, status, "account", "auth.account.title", map[string]any{
 		"User": user, "Sessions": sessions, "CurrentSessionID": sess.ID,
-		"Changed": r.URL.Query().Get("changed") == "1", "RecoveryRemaining": remaining,
-	}, "")
+		"Changed":             r.URL.Query().Get("changed") == "1",
+		"PreferencesSaved":    r.URL.Query().Get("preferences") == "1",
+		"RecoveryRemaining":   remaining,
+		"InstanceTimezone":    instanceZone,
+		"TimezoneDisplay":     timezoneDisplay,
+		"TimezoneHint":        l.T("auth.account.timezone_hint", "instance", instanceZone),
+		"FollowInstanceLabel": l.T("auth.account.follow_instance", "instance", instanceZone),
+		"TimezoneNote":        timezoneNote,
+	}, errorsKey)
+}
+
+func (w *Web) handleAccount(wr http.ResponseWriter, r *http.Request, user auth.User, sess auth.Session) {
+	w.renderAccount(wr, r, user, sess, http.StatusOK, "")
+}
+
+func (w *Web) handleAccountPreferences(wr http.ResponseWriter, r *http.Request, user auth.User, sess auth.Session) {
+	if err := r.ParseForm(); err != nil {
+		w.renderAccount(wr, r, user, sess, http.StatusBadRequest, "error.bad_request")
+		return
+	}
+	timezone := r.PostFormValue("timezone")
+	if r.PostFormValue("follow_instance") != "" {
+		timezone = ""
+	}
+	updated, err := w.auth.UpdatePreferences(r.Context(), user, r.PostFormValue("language"), timezone, w.auth.Now(), ClientIP(r))
+	if err != nil {
+		w.renderAccount(wr, r, user, sess, http.StatusBadRequest, authErrorKey(err))
+		return
+	}
+	http.SetCookie(wr, &http.Cookie{Name: langCookie, Value: updated.Language, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode}) //nolint:gosec // non-sensitive preference cookie
+	http.Redirect(wr, r, "/account?preferences=1", http.StatusSeeOther)
 }
 
 func (w *Web) handlePasswordGet(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
@@ -504,8 +548,12 @@ func (w *Web) renderAdminUsers(wr http.ResponseWriter, r *http.Request, status i
 		return
 	}
 	required, _ := w.auth.Require2FA(r.Context())
+	instanceZone := w.instanceTimezoneNameFor(r.Context())
+	l := w.r.NewPage(r, w.opts.Location, "").L
 	w.renderAuthPage(wr, r, status, "admin_users", "auth.admin_users.title", map[string]any{
 		"User": user, "Users": users, "Require2FA": required,
+		"InstanceTimezone": instanceZone,
+		"TimezoneHint":     l.T("auth.admin_users.timezone_hint", "instance", instanceZone),
 	}, errKey)
 }
 

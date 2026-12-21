@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nugweb/vitawatt/internal/order"
 	"github.com/nugweb/vitawatt/internal/store"
 )
 
@@ -186,7 +187,7 @@ func List(ctx context.Context, db *store.DB, f Filter) ([]Event, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("events: list: %w", err)
 	}
-	return out, nil
+	return order.NewestFirst(out, func(e Event) time.Time { return e.StartedAt }), nil
 }
 
 // ListOverlapping returns events whose episode overlaps [from, to), including
@@ -219,5 +220,5 @@ func ListOverlapping(ctx context.Context, db *store.DB, from, to time.Time, limi
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("events: list overlapping: %w", err)
 	}
-	return out, nil
+	return order.NewestFirst(out, func(e Event) time.Time { return e.StartedAt }), nil
 }

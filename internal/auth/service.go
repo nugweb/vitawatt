@@ -247,10 +247,15 @@ func validateLanguage(lang string) (string, error) {
 }
 
 func validateTimezone(tz string) (string, error) {
-	if strings.TrimSpace(tz) == "" {
-		return "UTC", nil
-	}
 	tz = strings.TrimSpace(tz)
+	// An empty account time zone follows the instance time zone.
+	if tz == "" {
+		return "", nil
+	}
+	// "Local" is a Go alias, not an IANA time zone name.
+	if tz == "Local" {
+		return "", ErrInvalidTimezone
+	}
 	if _, err := time.LoadLocation(tz); err != nil {
 		return "", ErrInvalidTimezone
 	}
@@ -416,8 +421,10 @@ func (s *Service) CompleteSetup(ctx context.Context, token string, in SetupInput
 	if err := s.clearSettings(ctx, settingSetupTokenHash, settingSetupTokenExpires); err != nil {
 		return User{}, err
 	}
-	if err := s.db.SetSetting(ctx, settingInstanceTimezone, tz); err != nil {
-		return User{}, fmt.Errorf("auth: store instance timezone: %w", err)
+	if tz != "" {
+		if err := s.db.SetSetting(ctx, settingInstanceTimezone, tz); err != nil {
+			return User{}, fmt.Errorf("auth: store instance timezone: %w", err)
+		}
 	}
 	rec, err := s.userByID(ctx, id)
 	if err != nil {

@@ -113,7 +113,7 @@ VitaWatt is configured with environment variables in `.env`. The most important 
 | `VITAWATT_LOG_FORMAT` | `text` | `text` or `json` |
 | `VITAWATT_DEV` | `false` | Development mode; enables the styleguide page, leave off in production |
 
-Every variable also accepts a `*_FILE` variant for Docker secrets. See [docs/configuration.md](docs/configuration.md) for the full reference, defaults, and secret handling.
+Every variable also accepts a `*_FILE` variant for Docker secrets. See [docs/configuration.md](docs/configuration.md) for the full reference, defaults, and secret handling. CSV export details, including column formats and the oldest-first row order, are in [docs/export.md](docs/export.md).
 
 ## Telegram
 

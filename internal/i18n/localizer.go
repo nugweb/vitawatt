@@ -56,6 +56,13 @@ func (l Localizer) DateTime(t time.Time) string { return l.B.DateTime(l.Lang, t,
 
 func (l Localizer) Duration(d time.Duration) string { return l.B.Duration(l.Lang, d) }
 
+// LocationName returns the IANA name of the localizer's time zone.
+func (l Localizer) LocationName() string { return LocationName(l.Loc) }
+
+// ZoneLabel describes the localizer's time zone at t, such as
+// "WIB / Asia/Jakarta".
+func (l Localizer) ZoneLabel(t time.Time) string { return ZoneLabel(l.Loc, t) }
+
 // Term returns the name and plain-language meaning of a glossary term.
 func (l Localizer) Term(id string) (name, meaning string) {
 	return l.TermName(id), l.TermMeaning(id)

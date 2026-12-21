@@ -351,6 +351,27 @@ func TestRolesAdminActionsAndLastAdmin(t *testing.T) {
 	}
 }
 
+func TestAuditRecordsAreNewestFirstByTime(t *testing.T) {
+	ctx := context.Background()
+	_, db := newService(t, nil)
+	newer := time.Date(2026, 12, 22, 2, 0, 0, 0, time.UTC)
+	older := newer.Add(-time.Hour)
+	// Insert the newer entry first so insertion order differs from time order.
+	if err := auth.Audit(ctx, db, auth.AuditEntry{At: newer, Event: auth.EventLoginSuccess, Username: "newer"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.Audit(ctx, db, auth.AuditEntry{At: older, Event: auth.EventLoginFailed, Username: "older"}); err != nil {
+		t.Fatal(err)
+	}
+	records, err := auth.AuditRecords(ctx, db, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) < 2 || records[0].Username != "newer" {
+		t.Fatalf("audit records not newest first: %+v", records)
+	}
+}
+
 func TestTOTPEnrollmentRecoveryCodesAndRequired2FA(t *testing.T) {
 	ctx := context.Background()
 	svc, _ := newService(t, nil)

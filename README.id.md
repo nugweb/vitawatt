@@ -113,7 +113,7 @@ VitaWatt diatur lewat environment variable di `.env`. Yang paling penting:
 | `VITAWATT_LOG_FORMAT` | `text` | `text` atau `json` |
 | `VITAWATT_DEV` | `false` | Mode pengembangan; membuka halaman styleguide, biarkan mati di produksi |
 
-Setiap variabel juga punya varian `*_FILE` untuk Docker secrets. Referensi lengkap, nilai bawaan, dan cara rahasia ada di [docs/configuration.md](docs/configuration.md).
+Setiap variabel juga punya varian `*_FILE` untuk Docker secrets. Referensi lengkap, nilai bawaan, dan cara rahasia ada di [docs/configuration.md](docs/configuration.md). Detail export CSV, termasuk format kolom dan urutan baris dari yang lama ke yang baru, ada di [docs/export.md](docs/export.md).
 
 ## Telegram
 

@@ -78,7 +78,7 @@ func (w *Web) wizardView(r *http.Request, user auth.User, step int) wizardView {
 	v := wizardView{
 		Step:                step,
 		Language:            user.Language,
-		Timezone:            user.Timezone,
+		Timezone:            w.instanceTimezoneNameFor(r.Context()),
 		Demo:                w.opts.Demo,
 		TelegramConfigured:  w.opts.TelegramConfigured,
 		DefaultBMSName:      pl.T("device.default_name.bms"),
@@ -87,9 +87,6 @@ func (w *Web) wizardView(r *http.Request, user auth.User, step int) wizardView {
 	}
 	if v.Language == "" {
 		v.Language = "en"
-	}
-	if v.Timezone == "" {
-		v.Timezone = "UTC"
 	}
 	for i, key := range wizardSteps {
 		v.Steps = append(v.Steps, wizardStepLink{Number: i + 1, Label: pl.T(key), Href: "/wizard?step=" + strconv.Itoa(i+1), Active: i+1 == step})

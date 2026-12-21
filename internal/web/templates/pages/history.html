@@ -5,6 +5,10 @@
     <p class="page-head__lead">{{ .L.T "history.intro" }}</p>
   </div>
 
+  {{- if .Data.LastData }}
+  <p class="field__hint" data-last-data>{{ .Data.LastData }}</p>
+  {{- end }}
+
   <nav class="range-tabs" aria-label="{{ .L.T "history.range_label" }}">
     {{- range .Data.Ranges }}
     <a class="btn" href="{{ .Href }}"{{ if .Active }} aria-current="true"{{ end }}>{{ .Label }}</a>
@@ -22,6 +26,9 @@
       {{ .SVG }}
       <div class="chart-tooltip" data-chart-tip hidden></div>
     </div>
+    {{- if $.Data.ZoneName }}
+    <p class="chart-card__source chart-card__zone">{{ $.L.T "chart.timezone_footer" "zone" $.Data.ZoneName }}</p>
+    {{- end }}
     <details>
       <summary>{{ $.L.T "history.table.summary" }}</summary>
       <div class="table-wrap">

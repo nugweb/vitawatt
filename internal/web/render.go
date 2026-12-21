@@ -13,6 +13,7 @@ import (
 
 	"github.com/nugweb/vitawatt/internal/chart"
 	"github.com/nugweb/vitawatt/internal/i18n"
+	"github.com/nugweb/vitawatt/internal/store"
 	"github.com/nugweb/vitawatt/internal/web/middleware"
 )
 
@@ -238,12 +239,9 @@ func (w *Web) locationFor(r *http.Request) *time.Location {
 			return l
 		}
 	}
-	if w.auth != nil && w.auth.DB() != nil {
-		if raw, ok, err := w.auth.DB().GetSetting(r.Context(), "instance_timezone"); err == nil && ok && raw != "" {
-			if l, err := time.LoadLocation(raw); err == nil {
-				return l
-			}
-		}
+	var db *store.DB
+	if w.auth != nil {
+		db = w.auth.DB()
 	}
-	return w.opts.Location
+	return w.instanceLocationFor(r.Context(), db)
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nugweb/vitawatt/internal/order"
 	"github.com/nugweb/vitawatt/internal/store"
 )
 
@@ -82,7 +83,7 @@ func AuditRecords(ctx context.Context, db *store.DB, limit int) ([]AuditRecord, 
 		limit = 100
 	}
 	rows, err := db.QueryContext(ctx,
-		`SELECT id, at, event, COALESCE(user_id, 0), username, ip, detail FROM audit_log ORDER BY id DESC LIMIT ?`, limit)
+		`SELECT id, at, event, COALESCE(user_id, 0), username, ip, detail FROM audit_log ORDER BY at DESC, id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("auth: read audit log: %w", err)
 	}
@@ -101,5 +102,8 @@ func AuditRecords(ctx context.Context, db *store.DB, limit int) ([]AuditRecord, 
 		}
 		out = append(out, r)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return order.NewestFirst(out, func(r AuditRecord) time.Time { return r.At }), nil
 }

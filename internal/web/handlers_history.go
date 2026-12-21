@@ -12,6 +12,7 @@ import (
 	"github.com/nugweb/vitawatt/internal/driver"
 	"github.com/nugweb/vitawatt/internal/history"
 	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/order"
 	"github.com/nugweb/vitawatt/internal/store"
 )
 
@@ -50,9 +51,11 @@ type historyChartView struct {
 }
 
 type historyView struct {
-	Ranges []historyRangeLink
-	Totals string
-	Charts []historyChartView
+	Ranges   []historyRangeLink
+	Totals   string
+	Charts   []historyChartView
+	LastData string
+	ZoneName string
 }
 
 func (w *Web) dataOrigin(ctx context.Context) driver.Origin {
@@ -192,6 +195,16 @@ func (w *Web) handleHistory(wr http.ResponseWriter, r *http.Request, user auth.U
 		"production", text(available[0], prod),
 		"consumption", text(available[1], cons),
 		"grid", text(available[2], grid))
+	var latestAt time.Time
+	if snaps, lerr := history.Latest(r.Context(), db, origin); lerr == nil {
+		for _, snap := range snaps {
+			if snap.At.After(latestAt) {
+				latestAt = snap.At
+			}
+		}
+	}
+	view.LastData = lastDataLine(p.L, latestAt)
+	view.ZoneName = p.L.LocationName()
 	p.Data = view
 	w.r.Render(wr, http.StatusOK, "history", p)
 }
@@ -304,7 +317,7 @@ func buildHistoryChart(l i18nLocalizer, titleKey, class string, points []chart.P
 		Kind: chooseKind(class), Points: points, Format: format, FormatTime: timeFormat, EmptyText: l.T("history.chart.no_data"),
 	})
 	rows := make([]tableRow, 0, len(points))
-	for _, p := range points {
+	for _, p := range order.NewestFirst(points, func(pt chart.Point) time.Time { return pt.At }) {
 		row := tableRow{Time: timeFormat(p.At)}
 		if p.Valid {
 			row.Value = format(p.Value)

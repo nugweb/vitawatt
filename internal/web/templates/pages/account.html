@@ -3,14 +3,23 @@
   <div class="page-head">
     <h1>{{ .L.T "auth.account.heading" }}</h1>
   </div>
+  {{- if .Data.ErrorKey }}
+  <div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>
+  {{- end }}
   {{- if .Data.Changed }}
   <div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .L.T "auth.account.changed" }}</p></div>
+  {{- end }}
+  {{- if .Data.PreferencesSaved }}
+  <div class="banner" role="status">{{ icon "circle-check" }}<p>{{ .L.T "auth.account.preferences_saved" }}</p></div>
   {{- end }}
   <div class="card stack">
     <p><strong>{{ .L.T "auth.account.username" }}:</strong> {{ .Data.User.Username }}</p>
     <p><strong>{{ .L.T "auth.account.role" }}:</strong> {{ if .Data.User.IsAdmin }}{{ .L.T "auth.account.role_admin" }}{{ else }}{{ .L.T "auth.account.role_viewer" }}{{ end }}</p>
     <p><strong>{{ .L.T "auth.account.language" }}:</strong> {{ .Data.User.Language }}</p>
-    <p><strong>{{ .L.T "auth.account.timezone" }}:</strong> {{ .Data.User.Timezone }}</p>
+    <p><strong>{{ .L.T "auth.account.timezone" }}:</strong> {{ .Data.TimezoneDisplay }}</p>
+    {{- if .Data.TimezoneNote }}
+    <p class="field__hint">{{ .Data.TimezoneNote }}</p>
+    {{- end }}
     <p><strong>{{ .L.T "auth.account.twofa" }}:</strong> {{ if .Data.User.TOTPEnabled }}{{ .L.T "auth.account.twofa_on" }}{{ else }}{{ .L.T "auth.account.twofa_off" }}{{ end }}</p>
     <div class="cluster">
       <a class="btn" href="/account/password">{{ .L.T "auth.account.password_link" }}</a>
@@ -24,6 +33,26 @@
       <button class="btn btn--danger" type="submit">{{ icon "log-out" }}<span>{{ .L.T "auth.account.logout" }}</span></button>
     </form>
   </div>
+  <section class="card stack" aria-labelledby="account-preferences-heading">
+    <h2 id="account-preferences-heading">{{ .L.T "auth.account.preferences_heading" }}</h2>
+    <form method="post" action="/account/preferences" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+      <div class="field">
+        <label class="field__label" for="preferences-language">{{ .L.T "auth.account.language" }}</label>
+        <select class="select" id="preferences-language" name="language">
+          {{- range .L.Languages }}
+          <option value="{{ . }}"{{ if eq . $.Data.User.Language }} selected{{ end }}>{{ $.L.LanguageName . }}</option>
+          {{- end }}
+        </select>
+      </div>
+      {{ template "field" (dict "ID" "timezone" "Label" (.L.T "auth.account.timezone") "Hint" .Data.TimezoneHint "Type" "text" "Value" .Data.User.Timezone) }}
+      <label class="cluster" for="follow-instance">
+        <input id="follow-instance" name="follow_instance" type="checkbox" value="true"{{ if not .Data.User.Timezone }} checked{{ end }}>
+        <span>{{ .Data.FollowInstanceLabel }}</span>
+      </label>
+      <button class="btn btn--primary" type="submit">{{ .L.T "auth.account.save_preferences" }}</button>
+    </form>
+  </section>
   <section class="card stack">
     <h2>{{ .L.T "auth.account.sessions" }}</h2>
     <div class="table-wrap">

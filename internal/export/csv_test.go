@@ -96,6 +96,64 @@ func TestDetailCSVHasBOMTwoHeaderRowsAndProtectedText(t *testing.T) {
 	}
 }
 
+func TestCSVKeepsAscendingChronologicalOrder(t *testing.T) {
+	db := openDB(t)
+	older := time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC)
+	newer := older.Add(2 * time.Hour)
+	// Insert newest first to prove the export orders by time, not insertion.
+	for _, at := range []time.Time{newer, older} {
+		payload, _ := json.Marshal(map[metric.ID]float64{metric.PVPower: 100})
+		if _, err := db.ExecContext(context.Background(),
+			`INSERT INTO samples (at, source, origin, payload) VALUES (?, ?, ?, ?)`,
+			at.UnixMilli(), "inverter", "real", string(payload)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out bytes.Buffer
+	if err := export.WriteCSV(context.Background(), &out, export.Options{
+		DB: db, Origin: driver.OriginReal, From: older.Add(-time.Hour), To: newer.Add(time.Hour), Kind: export.KindDetail,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(out.Bytes()[3:])).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 4 {
+		t.Fatalf("detail rows = %d, want header+ids+2 data rows: %v", len(rows), rows)
+	}
+	if !strings.HasPrefix(rows[2][0], "2026-12-21T08:00:00") || !strings.HasPrefix(rows[3][0], "2026-12-21T10:00:00") {
+		t.Errorf("detail CSV is not oldest first: %v", rows[2:])
+	}
+
+	// Summary exports use the same oldest-first order.
+	for _, start := range []time.Time{newer.Truncate(time.Hour), older.Truncate(time.Hour)} {
+		if _, err := db.ExecContext(context.Background(), `
+			INSERT INTO hourly_summary (hour_start, origin, samples, gaps, grid_outage_seconds,
+				soc_min, soc_max, production_wh, consumption_wh, battery_charge_wh, battery_discharge_wh,
+				grid_import_wh, metric_stats) VALUES (?, 'real', 12, 0, 0, 50, 60, 100, 100, 0, 0, 0, '{}')`,
+			start.Unix()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out.Reset()
+	if err := export.WriteCSV(context.Background(), &out, export.Options{
+		DB: db, Origin: driver.OriginReal, From: older.Add(-time.Hour), To: newer.Add(time.Hour), Kind: export.KindHourly,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = csv.NewReader(bytes.NewReader(out.Bytes()[3:])).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 4 {
+		t.Fatalf("summary rows = %d, want header+ids+2 data rows: %v", len(rows), rows)
+	}
+	if rows[2][0] >= rows[3][0] {
+		t.Errorf("summary CSV is not oldest first: %q then %q", rows[2][0], rows[3][0])
+	}
+}
+
 func TestSummaryCSVAndRangeValidation(t *testing.T) {
 	db := openDB(t)
 	day := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)

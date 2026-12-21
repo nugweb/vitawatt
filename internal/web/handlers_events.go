@@ -6,6 +6,7 @@ import (
 
 	"github.com/nugweb/vitawatt/internal/auth"
 	"github.com/nugweb/vitawatt/internal/events"
+	"github.com/nugweb/vitawatt/internal/order"
 )
 
 type eventLevelOption struct {
@@ -101,7 +102,7 @@ func (w *Web) handleEvents(wr http.ResponseWriter, r *http.Request, user auth.Us
 			w.renderError(wr, r, auth.User{}, http.StatusInternalServerError, "error.internal")
 			return
 		}
-		for _, ev := range rows {
+		for _, ev := range order.NewestFirst(rows, func(ev events.Event) time.Time { return ev.StartedAt }) {
 			row := eventRowView{
 				Time:       p.L.DateTime(ev.StartedAt),
 				Level:      string(ev.Level),

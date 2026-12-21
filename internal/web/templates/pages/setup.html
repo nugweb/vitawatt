@@ -21,7 +21,7 @@
         {{- end }}
       </select>
     </div>
-    {{ template "field" (dict "ID" "timezone" "Label" (.L.T "auth.setup.timezone") "Hint" (.L.T "auth.setup.timezone_hint") "Type" "text" "Value" "UTC") }}
+    {{ template "field" (dict "ID" "timezone" "Label" (.L.T "auth.setup.timezone") "Hint" (.L.T "auth.setup.timezone_hint") "Type" "text" "Value" .Data.Timezone) }}
     <button class="btn btn--primary" type="submit">{{ .L.T "auth.setup.submit" }}</button>
   </form>
 </section>

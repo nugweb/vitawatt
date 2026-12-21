@@ -64,6 +64,10 @@
     </section>
     {{- end }}
 
+    {{- if .Data.Trend.LastData }}
+    <p class="field__hint" data-last-data>{{ .Data.Trend.LastData }}</p>
+    {{- end }}
+
     <section class="section stack" aria-labelledby="battery-trend-heading">
       <div class="page-head">
         <h2 id="battery-trend-heading">{{ .L.T "battery.trend.heading" }}</h2>
@@ -109,6 +113,9 @@
           <div class="chart-tooltip" data-chart-tip hidden></div>
         </div>
         {{- end }}
+        {{- if $.Data.Trend.ZoneName }}
+        <p class="chart-card__source chart-card__zone">{{ $.L.T "chart.timezone_footer" "zone" $.Data.Trend.ZoneName }}</p>
+        {{- end }}
         {{- if .Rows }}
         <details>
           <summary>{{ $.L.T "history.table.summary" }}</summary>
@@ -144,6 +151,9 @@
             {{ .WideSVG }}
             <div class="chart-tooltip" data-chart-tip hidden></div>
           </div>
+          {{- end }}
+          {{- if $.Data.Trend.ZoneName }}
+          <p class="chart-card__source chart-card__zone">{{ $.L.T "chart.timezone_footer" "zone" $.Data.Trend.ZoneName }}</p>
           {{- end }}
           {{- if .Rows }}
           <details>
