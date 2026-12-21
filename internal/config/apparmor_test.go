@@ -40,8 +40,14 @@ func TestAppArmorProfileForBLE(t *testing.T) {
 	if !strings.Contains(flat, `dbus send bus=system peer=(name="org.bluez")`) {
 		t.Error("profile must allow sending D-Bus messages to org.bluez")
 	}
-	if !strings.Contains(flat, `dbus receive bus=system peer=(name="org.bluez")`) {
-		t.Error("profile must allow receiving D-Bus messages from org.bluez")
+	if !strings.Contains(flat, `dbus receive bus=system path=/org/bluez{,/**} peer=(name="org.bluez")`) {
+		t.Error("profile must allow receiving BlueZ D-Bus replies on BlueZ paths")
+	}
+	if !strings.Contains(flat, `dbus receive bus=system path=/org/bluez{,/**} peer=(label=unconfined)`) {
+		t.Error("profile must allow BlueZ signals by peer label on BlueZ paths")
+	}
+	if !strings.Contains(flat, `dbus receive bus=system path=/ interface=org.freedesktop.DBus.ObjectManager peer=(label=unconfined)`) {
+		t.Error("profile must allow ObjectManager signals by peer label")
 	}
 	if !strings.Contains(flat, `peer=(name="org.freedesktop.DBus")`) {
 		t.Error("profile must allow the system bus daemon rules")
@@ -49,23 +55,104 @@ func TestAppArmorProfileForBLE(t *testing.T) {
 	if !strings.Contains(flat, "member={Hello,AddMatch,RemoveMatch,GetNameOwner,NameHasOwner,ListNames}") {
 		t.Error("profile must limit org.freedesktop.DBus methods to the client methods")
 	}
-	// Every dbus rule must be restricted to one of the two allowed peers.
-	rule := regexp.MustCompile(`dbus (?:send|receive) bus=system .*?peer=\(name="([^"]+)"\)`)
-	matches := rule.FindAllStringSubmatch(flat, -1)
-	if len(matches) != 4 {
-		t.Fatalf("found %d restricted dbus rules, want 4: %s", len(matches), flat)
+	if !strings.Contains(flat, `dbus receive bus=system path=/org/freedesktop/DBus interface=org.freedesktop.DBus member=NameOwnerChanged peer=(label=unconfined)`) {
+		t.Error("profile must allow the NameOwnerChanged bus signal by peer label")
 	}
-	ruleWords := strings.Count(flat, "dbus send ") + strings.Count(flat, "dbus receive ")
-	if ruleWords != len(matches) {
-		t.Errorf("found %d dbus rules but %d matched the peer restriction", ruleWords, len(matches))
+
+	// Every dbus rule must be limited to the system bus, an explicit peer,
+	// and every receive must also name a path. Signals use the sender's
+	// unique bus name, so only label=unconfined may be used for signals and
+	// only on BlueZ paths or the two explicit bus rules above.
+	pathRe := regexp.MustCompile(`(?:^|\s)path=([^\s]+)`)
+	peerRe := regexp.MustCompile(`(?:^|\s)peer=\(([^)]*)\)`)
+	ifaceRe := regexp.MustCompile(`(?:^|\s)interface=([^\s]+)`)
+	memberRe := regexp.MustCompile(`(?:^|\s)member=(\{[^}]*\}|[^\s]+)`)
+	parts := strings.Split(flat, "dbus ")
+	if len(parts) < 2 {
+		t.Fatal("profile contains no dbus rules")
 	}
-	for _, m := range matches {
-		if m[1] != "org.bluez" && m[1] != "org.freedesktop.DBus" {
-			t.Errorf("dbus rule grants access to unexpected peer %q", m[1])
+	receiveCount := 0
+	for _, part := range parts[1:] {
+		rule := "dbus " + strings.TrimSpace(part)
+		if !strings.Contains(rule, "bus=system") {
+			t.Errorf("dbus rule must target bus=system: %s", rule)
 		}
-		if strings.ContainsAny(m[1], "*?[]{}") {
-			t.Errorf("dbus rule uses a wildcard destination %q", m[1])
+		send := strings.HasPrefix(rule, "dbus send ")
+		receive := strings.HasPrefix(rule, "dbus receive ")
+		if !send && !receive {
+			t.Errorf("unexpected dbus rule: %s", rule)
+			continue
 		}
+		peerMatch := peerRe.FindStringSubmatch(rule)
+		if peerMatch == nil {
+			t.Errorf("dbus rule missing an explicit peer restriction: %s", rule)
+			continue
+		}
+		peer := strings.TrimSpace(peerMatch[1])
+		pathMatch := pathRe.FindStringSubmatch(rule)
+		if receive {
+			receiveCount++
+			if pathMatch == nil {
+				t.Errorf("dbus receive rule missing a path restriction: %s", rule)
+			}
+		}
+		switch {
+		case strings.HasPrefix(peer, `name="`):
+			name := strings.TrimSuffix(strings.TrimPrefix(peer, `name="`), `"`)
+			if name != "org.bluez" && name != "org.freedesktop.DBus" {
+				t.Errorf("dbus rule grants access to unexpected peer %q", name)
+			}
+			if strings.ContainsAny(name, "*?[]{}") {
+				t.Errorf("dbus rule uses a wildcard destination %q", name)
+			}
+			if receive && name == "org.bluez" {
+				if pathMatch == nil || pathMatch[1] != "/org/bluez{,/**}" {
+					t.Errorf("BlueZ receive rule must be limited to BlueZ paths: %s", rule)
+				}
+			}
+			if send && name == "org.freedesktop.DBus" {
+				if pathMatch == nil || pathMatch[1] != "/org/freedesktop/DBus" {
+					t.Errorf("bus daemon send rule must be limited to the bus daemon path: %s", rule)
+				}
+				ifaceMatch := ifaceRe.FindStringSubmatch(rule)
+				if ifaceMatch == nil || ifaceMatch[1] != "org.freedesktop.DBus" {
+					t.Errorf("bus daemon send rule must target the bus daemon interface: %s", rule)
+				}
+			}
+		case peer == "label=unconfined":
+			if send {
+				t.Errorf("dbus send rule must use a peer name, not a label: %s", rule)
+			}
+			if pathMatch == nil {
+				t.Errorf("label-based dbus receive rule missing a path restriction: %s", rule)
+				continue
+			}
+			switch pathMatch[1] {
+			case "/org/bluez{,/**}":
+			case "/":
+				ifaceMatch := ifaceRe.FindStringSubmatch(rule)
+				if ifaceMatch == nil || ifaceMatch[1] != "org.freedesktop.DBus.ObjectManager" {
+					t.Errorf("root path receive rule must be limited to the ObjectManager interface: %s", rule)
+				}
+			case "/org/freedesktop/DBus":
+				ifaceMatch := ifaceRe.FindStringSubmatch(rule)
+				memberMatch := memberRe.FindStringSubmatch(rule)
+				if ifaceMatch == nil || ifaceMatch[1] != "org.freedesktop.DBus" ||
+					memberMatch == nil || memberMatch[1] != "NameOwnerChanged" {
+					t.Errorf("bus signal receive rule must be limited to the bus daemon interface and NameOwnerChanged: %s", rule)
+				}
+			default:
+				t.Errorf("unconfined peer label receive rule on an unexpected path: %s", rule)
+			}
+			if strings.ContainsAny(peer, "*?[]{}") || strings.Contains(rule, "label=") && !strings.Contains(rule, "peer=(label=unconfined)") {
+				t.Errorf("dbus rule uses a wildcard or unexpected label: %s", rule)
+			}
+		default:
+			t.Errorf("dbus rule has an unexpected peer restriction %q: %s", peer, rule)
+		}
+	}
+	if receiveCount < 4 {
+		t.Errorf("found %d dbus receive rules, want at least 4 for BlueZ, ObjectManager, and bus signals", receiveCount)
 	}
 }
 

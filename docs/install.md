@@ -56,6 +56,20 @@ security_opt: ["no-new-privileges:true", "apparmor=vitawatt-docker"]
 
 The container fails to start if the profile is not loaded. The default example keeps running without BLE and needs neither the profile nor that `security_opt` line. To load the profile automatically at boot, copy it to `/etc/apparmor.d/vitawatt-docker` and run `sudo apparmor_parser -r -W /etc/apparmor.d/vitawatt-docker`; the system AppArmor service loads profiles from `/etc/apparmor.d/` on boot. If you prefer to keep the repository copy in place, use a systemd oneshot unit that runs `apparmor_parser -r -W /path/to/vitawatt/deploy/apparmor/vitawatt-docker` before Docker starts. Check with `sudo aa-status | grep vitawatt-docker` that the profile is loaded.
 
+The bundled profile also allows BlueZ notification signals (`PropertiesChanged`, `InterfacesAdded`, `InterfacesRemoved`) by peer label `label=unconfined` on BlueZ paths, because AppArmor matches signal senders by their unique bus name (such as `:1.5`) rather than the well-known name `org.bluez`. If the container connects to the BMS but receives no status frames (`no status frame within 4s`), check the kernel log for denials:
+
+```bash
+journalctl -k | grep -i 'apparmor.*DENIED'
+```
+
+Reading kernel logs requires membership in the `adm` group, or `sudo`. Denials with `operation="dbus_signal"` and `member="PropertiesChanged"` mean an older copy of the profile is loaded. Reload it from the repository:
+
+```bash
+sudo apparmor_parser -r -W deploy/apparmor/vitawatt-docker
+```
+
+Restart the container if it was already running before reloading.
+
 An ANT BMS accepts only one active BLE connection per device. Disconnect phone or desktop apps before pairing; VitaWatt retries in the background after the other client disconnects.
 
 ## Raspberry Pi

@@ -106,12 +106,35 @@ profile vitawatt-docker flags=(attach_disconnected,mediate_deleted) {
        interface=org.freedesktop.DBus
        peer=(name="org.freedesktop.DBus"),
 
-  # BlueZ is the only service this container may send messages to or receive
-  # messages from on the system bus.
+  # BlueZ is the only service this container may send messages to on the
+  # system bus. Method calls and replies match the well-known name.
   dbus send
        bus=system
        peer=(name="org.bluez"),
   dbus receive
        bus=system
+       path=/org/bluez{,/**}
        peer=(name="org.bluez"),
+
+  # Signals do not match peer names: AppArmor matches the sender's unique bus
+  # name (for example :1.5), not the well-known name org.bluez. Allow BlueZ
+  # signals (PropertiesChanged, InterfacesAdded/Removed) only on BlueZ paths
+  # and only from unconfined host processes.
+  dbus receive
+       bus=system
+       path=/org/bluez{,/**}
+       peer=(label=unconfined),
+  # ObjectManager signals about added/removed BlueZ objects on the root path.
+  dbus receive
+       bus=system
+       path=/
+       interface=org.freedesktop.DBus.ObjectManager
+       peer=(label=unconfined),
+  # Bus daemon signal used to track name owner changes.
+  dbus receive
+       bus=system
+       path=/org/freedesktop/DBus
+       interface=org.freedesktop.DBus
+       member=NameOwnerChanged
+       peer=(label=unconfined),
 }
