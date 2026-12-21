@@ -1,0 +1,63 @@
+{{ define "settings_mcp" -}}
+<section class="card stack" aria-labelledby="settings-mcp-heading">
+  <h2 id="settings-mcp-heading">{{ .L.T "settings.mcp.heading" }}</h2>
+  <p>{{ .L.T "settings.mcp.intro" }}</p>
+
+  {{- if .Data.MCP.NewToken }}
+  <div class="banner" role="status">
+    {{ icon "key-round" }}
+    <div class="stack">
+      <p><strong>{{ .L.T "settings.mcp.new_token_label" "token" .Data.MCP.NewToken }}</strong></p>
+      <p>{{ .L.T "settings.mcp.new_token_hint" }}</p>
+    </div>
+  </div>
+  {{- end }}
+
+  <form method="post" action="/settings/mcp/enabled" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+    <label class="cluster" for="mcp-enabled">
+      <input id="mcp-enabled" name="enabled" type="checkbox" value="true"{{ if .Data.MCP.Enabled }} checked{{ end }}>
+      <span>{{ .L.T "settings.mcp.enabled" }}</span>
+    </label>
+    <p class="field__hint">{{ .L.T "settings.mcp.enabled_hint" }}</p>
+    <button class="btn btn--primary" type="submit">{{ .L.T "settings.mcp.save_enabled" }}</button>
+  </form>
+
+  <h3>{{ .L.T "settings.mcp.tokens_heading" }}</h3>
+  {{- range .Data.MCP.Tokens }}
+  <div class="card stack" aria-label="{{ .Name }}">
+    <p><strong>{{ .Name }}</strong>
+      {{- if .Revoked }}
+      <span class="pill pill--danger">{{ $.L.T "settings.mcp.token_status_revoked" }}</span>
+      {{- else }}
+      <span class="pill pill--ok">{{ $.L.T "settings.mcp.token_status_active" }}</span>
+      {{- end }}
+    </p>
+    <p class="field__hint">
+      {{ $.L.T "settings.mcp.token_status" }}: {{ if .Revoked }}{{ $.L.T "settings.mcp.token_status_revoked" }}{{ else }}{{ $.L.T "settings.mcp.token_status_active" }}{{ end }}
+      · {{ $.L.T "settings.mcp.token_created" }}: {{ .CreatedAt }}
+      {{- if .ExpiresAt }} · {{ $.L.T "settings.mcp.token_expires" }}: {{ .ExpiresAt }}{{ end }}
+      {{- if .LastUsedAt }} · {{ $.L.T "settings.mcp.token_last_used" }}: {{ .LastUsedAt }}{{ end }}
+      · {{ $.L.T "settings.mcp.token_usage" }}: <span class="num">{{ .UsageCount }}</span>
+    </p>
+    {{- if not .Revoked }}
+    <form method="post" action="/settings/mcp/tokens/revoke">
+      <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+      <input type="hidden" name="token_id" value="{{ .ID }}">
+      <button class="btn btn--danger" type="submit">{{ $.L.T "settings.mcp.token_revoke" }}</button>
+    </form>
+    {{- end }}
+  </div>
+  {{- else }}
+  {{ template "state" (dict "Kind" "empty" "Icon" "key-round" "Title" (.L.T "settings.mcp.tokens_empty") "Body" "") }}
+  {{- end }}
+
+  <h4>{{ .L.T "settings.mcp.create_token" }}</h4>
+  <form method="post" action="/settings/mcp/tokens" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+    {{ template "field" (dict "ID" "mcp-token-name" "Label" (.L.T "settings.mcp.token_name") "Type" "text") }}
+    {{ template "field" (dict "ID" "mcp-token-expires" "Label" (.L.T "settings.mcp.token_expires") "Hint" (.L.T "settings.mcp.token_expires_hint") "Type" "date") }}
+    <button class="btn btn--primary" type="submit">{{ .L.T "settings.mcp.create_token" }}</button>
+  </form>
+</section>
+{{- end }}

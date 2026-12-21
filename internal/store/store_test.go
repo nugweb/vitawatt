@@ -48,8 +48,8 @@ func TestMigrateFreshDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) != 6 || applied[0] != 1 || applied[1] != 2 || applied[2] != 3 || applied[3] != 4 || applied[4] != 5 || applied[5] != 6 {
-		t.Fatalf("applied = %v, want [1 2 3 4 5 6]", applied)
+	if len(applied) != 7 || applied[0] != 1 || applied[1] != 2 || applied[2] != 3 || applied[3] != 4 || applied[4] != 5 || applied[5] != 6 || applied[6] != 7 {
+		t.Fatalf("applied = %v, want [1 2 3 4 5 6 7]", applied)
 	}
 	if _, err := os.Stat(backups); err == nil {
 		t.Error("a fresh database must not produce a backup")

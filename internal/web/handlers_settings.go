@@ -148,6 +148,7 @@ type settingsView struct {
 	TestError          string
 	BackupPath         string
 	Telegram           telegramSettingsView
+	MCP                mcpSettingsView
 }
 
 func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.User, notice, errKey, testResult, testErr, backupPath string) settingsView {
@@ -213,6 +214,7 @@ func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.
 			v.Telegram.Chats = append(v.Telegram.Chats, cv)
 		}
 	}
+	v.MCP = w.populateMCPSettings(ctx, pLang)
 	return v
 }
 

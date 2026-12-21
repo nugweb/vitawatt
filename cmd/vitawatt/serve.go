@@ -16,6 +16,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/config"
 	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/driver/antble"
+	"github.com/OWNER/vitawatt/internal/mcp"
 	"github.com/OWNER/vitawatt/internal/probe"
 	"github.com/OWNER/vitawatt/internal/server"
 	"github.com/OWNER/vitawatt/internal/status"
@@ -130,6 +131,20 @@ func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Servic
 	})
 	if err := webRouter.Handle("GET /healthz", web.PolicyPublic, healthz); err != nil {
 		return nil, err
+	}
+	if authSvc != nil && authSvc.DB() != nil {
+		mcpServer, err := mcp.NewServer(mcp.Options{
+			DB: authSvc.DB(), Source: homeSource, Location: cfg.Location, Log: log,
+			Demo: cfg.Demo, Interval: 5 * time.Second,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("set up MCP endpoint: %w", err)
+		}
+		for _, pattern := range []string{"POST /mcp", "GET /mcp", "DELETE /mcp"} {
+			if err := webRouter.Handle(pattern, web.PolicyAPIToken, mcpServer); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return webRouter, nil
 }

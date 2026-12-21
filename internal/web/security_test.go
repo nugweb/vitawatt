@@ -51,7 +51,7 @@ func TestCSRFRejectsEveryStateChangingRoute(t *testing.T) {
 	unsafe := map[string]bool{"POST": true, "PUT": true, "PATCH": true, "DELETE": true}
 	checked := 0
 	for _, rt := range h.router.Routes() {
-		if !unsafe[rt.Method] {
+		if !unsafe[rt.Method] || rt.Policy == PolicyAPIToken {
 			continue
 		}
 		checked++

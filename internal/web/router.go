@@ -18,9 +18,10 @@ import (
 type Policy = middleware.Policy
 
 const (
-	PolicyPublic = middleware.PolicyPublic
-	PolicyLogin  = middleware.PolicyLogin
-	PolicyAdmin  = middleware.PolicyAdmin
+	PolicyPublic   = middleware.PolicyPublic
+	PolicyLogin    = middleware.PolicyLogin
+	PolicyAdmin    = middleware.PolicyAdmin
+	PolicyAPIToken = middleware.PolicyAPIToken
 )
 
 // Route is one registered HTTP route together with its declared policy.
@@ -189,6 +190,12 @@ func (rt *Router) HandleAuthed(pattern string, policy Policy, fn authedHandler) 
 }
 
 func (rt *Router) protect(policy Policy, next http.Handler) http.Handler {
+	if policy == PolicyAPIToken {
+		// Bearer-token endpoints authenticate themselves and do not use
+		// cookie sessions or CSRF; the global security headers and trusted
+		// proxy middleware still wrap the route.
+		return next
+	}
 	authz := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if policy == PolicyPublic {
 			next.ServeHTTP(w, r)

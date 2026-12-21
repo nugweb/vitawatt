@@ -4,14 +4,15 @@ package middleware
 type Policy string
 
 const (
-	PolicyPublic Policy = "public"
-	PolicyLogin  Policy = "login"
-	PolicyAdmin  Policy = "admin"
+	PolicyPublic   Policy = "public"
+	PolicyLogin    Policy = "login"
+	PolicyAdmin    Policy = "admin"
+	PolicyAPIToken Policy = "api-token"
 )
 
-// Valid reports whether p is one of the three supported policies.
+// Valid reports whether p is one of the supported policies.
 func (p Policy) Valid() bool {
-	return p == PolicyPublic || p == PolicyLogin || p == PolicyAdmin
+	return p == PolicyPublic || p == PolicyLogin || p == PolicyAdmin || p == PolicyAPIToken
 }
 
 // Principal is the authenticated request identity passed to Authorize.
@@ -29,6 +30,9 @@ func Authorize(p Policy, principal Principal) bool {
 		return principal.Authenticated
 	case PolicyAdmin:
 		return principal.Authenticated && principal.Admin
+	case PolicyAPIToken:
+		// Bearer-token endpoints authenticate inside the handler.
+		return true
 	default:
 		return false
 	}

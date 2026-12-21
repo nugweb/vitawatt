@@ -124,6 +124,8 @@
 
   {{ template "settings_telegram" . }}
 
+  {{ template "settings_mcp" . }}
+
   <section class="card stack" aria-labelledby="settings-backup-heading">
     <h2 id="settings-backup-heading">{{ .L.T "settings.backup.heading" }}</h2>
     <p>{{ .L.T "settings.backup.intro" }}</p>
