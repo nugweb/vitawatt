@@ -220,6 +220,45 @@
   text-align: right;
 }
 
+/* Chart data tables: a bounded scroll area with a sticky header row and a
+   sticky time column. Separate borders keep the divider lines on the sticky
+   cells instead of losing them to border-collapse. */
+.table-wrap--data {
+  max-height: var(--table-max-h);
+  overflow: auto;
+}
+.table-wrap--data:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.table-wrap--data .table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table-wrap--data thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.table-wrap--data tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 8rem;
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 400;
+  box-shadow: inset -1px 0 0 var(--border);
+}
+.table-wrap--data thead th:first-child {
+  left: 0;
+  z-index: 3;
+  box-shadow: inset 0 -1px 0 var(--border), inset -1px 0 0 var(--border);
+}
+
 /* Banner: a message that spans the content width */
 .banner {
   display: flex;

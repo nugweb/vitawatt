@@ -119,7 +119,7 @@
         {{- if .Rows }}
         <details>
           <summary>{{ $.L.T "history.table.summary" }}</summary>
-          <div class="table-wrap">
+          <div class="table-wrap table-wrap--data" tabindex="0" role="region" aria-label="{{ $.L.T "history.table.region_label" "title" .Title }}">
             <table class="table">
               <thead>
                 <tr>
@@ -131,7 +131,7 @@
               <tbody>
                 {{- range .Rows }}
                 <tr>
-                  <td>{{ .Time }}</td>
+                  <th scope="row">{{ .Time }}</th>
                   <td class="num">{{ .Value }}</td>
                   <td class="num">{{ .Range }}</td>
                 </tr>
@@ -158,7 +158,7 @@
           {{- if .Rows }}
           <details>
             <summary>{{ $.L.T "history.table.summary" }}</summary>
-            <div class="table-wrap">
+            <div class="table-wrap table-wrap--data" tabindex="0" role="region" aria-label="{{ $.L.T "history.table.region_label" "title" .Title }}">
               <table class="table">
                 <thead>
                   <tr>
@@ -169,7 +169,7 @@
                 <tbody>
                   {{- range .Rows }}
                   <tr>
-                    <td>{{ .Time }}</td>
+                    <th scope="row">{{ .Time }}</th>
                     <td class="num">{{ .Value }}</td>
                   </tr>
                   {{- end }}

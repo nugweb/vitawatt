@@ -291,6 +291,7 @@
   "history.table.summary": "Show data table",
   "history.table.time": "Time",
   "history.table.value": "Value",
+  "history.table.region_label": "Data table for {title}",
   "history.gap": "No data",
   "data.last_received": "Last data received: {time} ({zone})",
   "chart.timezone_footer": "Time in {zone}.",

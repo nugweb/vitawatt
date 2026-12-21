@@ -288,6 +288,7 @@
   "history.table.summary": "Tampilkan tabel data",
   "history.table.time": "Waktu",
   "history.table.value": "Nilai",
+  "history.table.region_label": "Tabel data untuk {title}",
   "history.gap": "Tidak ada data",
   "data.last_received": "Data terakhir masuk: {time} ({zone})",
   "chart.timezone_footer": "Waktu dalam {zone}.",

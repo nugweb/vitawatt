@@ -226,6 +226,83 @@ func TestNoFixedWidthsThatBreakPhones(t *testing.T) {
 	}
 }
 
+func cssRule(t *testing.T, css, selector string) string {
+	t.Helper()
+	re := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(selector) + `\s*\{([^}]*)\}`)
+	m := re.FindStringSubmatch(css)
+	if m == nil {
+		t.Fatalf("CSS rule %q not found", selector)
+	}
+	return m[1]
+}
+
+func cssZIndex(t *testing.T, block, selector string) int {
+	t.Helper()
+	m := regexp.MustCompile(`z-index:\s*(\d+)`).FindStringSubmatch(block)
+	if m == nil {
+		t.Fatalf("%s has no z-index", selector)
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestChartDataTableStickyRules(t *testing.T) {
+	tokens := readAsset(t, "css/tokens.css")
+	if !regexp.MustCompile(`--table-max-h:\s*[0-9.]+rem\s*;`).MatchString(tokens) {
+		t.Error("tokens.css must define --table-max-h in rem")
+	}
+	comp := cssComment.ReplaceAllString(readAsset(t, "css/components.css"), "")
+
+	wrap := cssRule(t, comp, ".table-wrap--data")
+	if !strings.Contains(wrap, "max-height: var(--table-max-h)") {
+		t.Error(".table-wrap--data must cap its height with var(--table-max-h)")
+	}
+	if !strings.Contains(wrap, "overflow: auto") {
+		t.Error(".table-wrap--data must scroll on both axes with overflow: auto")
+	}
+	if !regexp.MustCompile(`\.table-wrap--data:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--focus\)`).MatchString(comp) {
+		t.Error(".table-wrap--data needs a visible focus outline")
+	}
+	table := cssRule(t, comp, ".table-wrap--data .table")
+	if !strings.Contains(table, "border-collapse: separate") || !strings.Contains(table, "border-spacing: 0") {
+		t.Error("sticky data tables must use border-collapse: separate and border-spacing: 0")
+	}
+
+	head := cssRule(t, comp, ".table-wrap--data thead th")
+	if !strings.Contains(head, "position: sticky") || !strings.Contains(head, "top: 0") {
+		t.Error("thead th must stick to the top")
+	}
+	if !regexp.MustCompile(`background:\s*var\(--surface(-2)?\)`).MatchString(head) {
+		t.Error("thead th must have an opaque surface token background")
+	}
+	row := cssRule(t, comp, `.table-wrap--data tbody th[scope="row"]`)
+	if !strings.Contains(row, "position: sticky") || !strings.Contains(row, "left: 0") {
+		t.Error("row header th[scope=row] must stick to the left")
+	}
+	if !regexp.MustCompile(`background:\s*var\(--surface(-2)?\)`).MatchString(row) {
+		t.Error("row header th must have an opaque surface token background")
+	}
+	if !strings.Contains(row, "white-space: nowrap") || !regexp.MustCompile(`min-width:\s*[0-9.]+rem`).MatchString(row) {
+		t.Error("row header th must stay on one line with a sensible minimum width")
+	}
+	if !strings.Contains(row, "box-shadow") || !strings.Contains(row, "inset") {
+		t.Error("row header th must draw its right divider with an inset box-shadow")
+	}
+	corner := cssRule(t, comp, ".table-wrap--data thead th:first-child")
+	if !strings.Contains(corner, "left: 0") {
+		t.Error("the corner cell must stick to the left as well")
+	}
+	headZ := cssZIndex(t, head, "thead th")
+	rowZ := cssZIndex(t, row, "row header th")
+	cornerZ := cssZIndex(t, corner, "corner th")
+	if rowZ <= 0 || cornerZ <= headZ || cornerZ <= rowZ {
+		t.Errorf("corner z-index %d must be above header %d and row header %d", cornerZ, headZ, rowZ)
+	}
+}
+
 func TestEverySwatchHasATokenAndAClass(t *testing.T) {
 	light, _, _ := themeBlocks(t)
 	app := readAsset(t, "css/app.css")
