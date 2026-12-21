@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest an improvement or a new capability for VitaWatt.
+title: "feature: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like, including any UI or language considerations.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds you have tried.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Scope check
+      options:
+        - label: I checked that this does not ask for BMS write control, cloud telemetry, or a paid service.
+          required: false
+        - label: I removed secrets and personal data from this request.
+          required: true

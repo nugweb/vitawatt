@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Vet, lint, test, i18n, and vulnerability scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify third-party actions are pinned to full commit SHAs
+        run: bash scripts/check-pinned-actions.sh
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Go vet
+        run: go vet ./...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          version: v2.16.0
+          args: --timeout=5m
+      - name: Go tests with race detector (includes i18n catalog checks)
+        run: go test -race ./...
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: Go vulnerability scan
+        run: '"$(go env GOPATH)/bin/govulncheck" ./...'
+
+  image-scan:
+    name: Build image and scan HIGH/CRITICAL fixes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t vitawatt:ci .
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vitawatt:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+
+  accessibility:
+    name: Accessibility audit at 360 px (demo mode)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Build demo image
+        run: docker build -t vitawatt:a11y .
+      - name: Start demo container and wait for health
+        run: |
+          docker run -d --name vitawatt-a11y \
+            --read-only \
+            --tmpfs /tmp:size=16m,mode=1777 \
+            --tmpfs /data:size=64m,mode=1777 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --user 65532:65532 \
+            -e VITAWATT_LISTEN=0.0.0.0:8080 \
+            -e VITAWATT_DATA_DIR=/data \
+            -e VITAWATT_DEMO=true \
+            -p 127.0.0.1:31101:8080 \
+            vitawatt:a11y
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:31101/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs vitawatt-a11y
+            exit 1
+          fi
+      - name: Read one-time setup token
+        run: |
+          token=$(docker logs vitawatt-a11y 2>&1 | sed -n 's/.*setup?token=\([A-Za-z0-9_-]*\).*/\1/p' | head -n 1)
+          test -n "$token"
+          echo "SETUP_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Install Playwright and axe-core
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+      - name: Audit main pages with axe-core at 360x800
+        run: |
+          cat > a11y.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          import AxeBuilder from '@axe-core/playwright';
+
+          const base = 'http://127.0.0.1:31101';
+          const token = process.env.SETUP_TOKEN;
+          if (!token) throw new Error('SETUP_TOKEN is missing');
+
+          const browser = await chromium.launch({ headless: true });
+          const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+          const page = await context.newPage();
+
+          await page.goto(`${base}/setup?token=${encodeURIComponent(token)}`, { waitUntil: 'domcontentloaded' });
+          await page.fill('#username', 'ciadmin');
+          await page.fill('#display_name', 'CI Admin');
+          await page.fill('#password', 'ci accessibility passphrase');
+          await page.selectOption('#language', 'en');
+          await page.fill('#timezone', 'UTC');
+          await Promise.all([
+            page.waitForURL(`${base}/`),
+            page.click('button[type="submit"]'),
+          ]);
+
+          const pages = ['/', '/history', '/battery', '/events', '/inverter', '/learn', '/export', '/account'];
+          const seriousViolations = [];
+          for (const path of pages) {
+            await page.goto(`${base}${path}`, { waitUntil: 'load' });
+            const results = await new AxeBuilder({ page })
+              .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+              .analyze();
+            for (const violation of results.violations) {
+              if (violation.impact === 'serious' || violation.impact === 'critical') {
+                seriousViolations.push(`${path}: [${violation.impact}] ${violation.id}: ${violation.help} (${violation.nodes.length} nodes)`);
+              }
+            }
+          }
+          await browser.close();
+
+          if (seriousViolations.length > 0) {
+            console.error('axe-core serious/critical violations:\n' + seriousViolations.join('\n'));
+            process.exit(1);
+          }
+          console.log(`axe-core passed on ${pages.length} pages at 360x800 with no serious/critical violations`);
+          EOF
+          node a11y.mjs
+      - name: Stop demo container
+        if: always()
+        run: docker rm -f vitawatt-a11y || true
