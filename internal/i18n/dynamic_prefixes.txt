@@ -2,3 +2,5 @@
 # as a quoted literal, or when it starts with one of these prefixes.
 date.month.
 glossary.term.
+export.col.
+history.range.

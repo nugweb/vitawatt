@@ -69,14 +69,6 @@ func (w *Web) homeRefresh() time.Duration {
 	return time.Second
 }
 
-func (w *Web) navItems(l i18n.Localizer, current string) []NavItem {
-	return []NavItem{
-		{Key: "home", Href: "/", Icon: "house", Label: l.T("nav.home")},
-		{Key: "learn", Href: "/learn", Icon: "book-open", Label: l.T("nav.learn")},
-		{Key: "account", Href: "/account", Icon: "user", Label: l.T("nav.account")},
-	}
-}
-
 func (w *Web) homeReport(r *http.Request) (status.Report, error) {
 	if w.opts.Home == nil {
 		return status.Analyze(status.Input{Now: time.Now()}), nil

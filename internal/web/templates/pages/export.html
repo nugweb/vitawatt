@@ -1,0 +1,25 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "export.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "export.intro" }}</p>
+  </div>
+  {{- if .Data.ErrorKey }}
+  <div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>
+  {{- end }}
+  <form method="get" action="/export/download" class="card stack">
+    {{ template "field" (dict "ID" "from" "Label" (.L.T "export.from") "Type" "date" "Value" .Data.From) }}
+    {{ template "field" (dict "ID" "to" "Label" (.L.T "export.to") "Type" "date" "Value" .Data.To) }}
+    <div class="field">
+      <label class="field__label" for="kind">{{ .L.T "export.kind" }}</label>
+      <select class="select" id="kind" name="kind">
+        {{- range .Data.Kinds }}
+        <option value="{{ .Value }}"{{ if eq .Value $.Data.Kind }} selected{{ end }}>{{ .Label }}</option>
+        {{- end }}
+      </select>
+    </div>
+    <p class="field__hint">{{ .L.T "export.hint" }}</p>
+    <button class="btn btn--primary" type="submit">{{ icon "download" }}<span>{{ .L.T "export.download" }}</span></button>
+  </form>
+</section>
+{{- end }}

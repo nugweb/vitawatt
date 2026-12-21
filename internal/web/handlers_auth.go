@@ -155,6 +155,10 @@ func (w *Web) registerAuthRoutes(rt *Router) error {
 		{"GET /learn", PolicyLogin, w.authed(func(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
 			w.handleLearn(wr, r, user)
 		})},
+		{"GET /history", PolicyLogin, w.authed(w.handleHistory)},
+		{"GET /battery", PolicyLogin, w.authed(w.handleBattery)},
+		{"GET /export", PolicyLogin, w.authed(w.handleExport)},
+		{"GET /export/download", PolicyLogin, w.authed(w.handleExportDownload)},
 		{"GET /account", PolicyLogin, w.authed(w.handleAccount)},
 		{"GET /account/password", PolicyLogin, w.authed(w.handlePasswordGet)},
 		{"POST /account/password", PolicyLogin, w.authed(w.handlePasswordPost)},

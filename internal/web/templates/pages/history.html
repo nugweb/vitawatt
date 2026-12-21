@@ -1,0 +1,48 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "history.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "history.intro" }}</p>
+  </div>
+
+  <nav class="range-tabs" aria-label="{{ .L.T "history.range_label" }}">
+    {{- range .Data.Ranges }}
+    <a class="btn" href="{{ .Href }}"{{ if .Active }} aria-current="true"{{ end }}>{{ .Label }}</a>
+    {{- end }}
+  </nav>
+
+  <p class="card">{{ .Data.Totals }}</p>
+
+  {{- range .Data.Charts }}
+  <section class="card chart-card" aria-labelledby="{{ .ID }}-heading">
+    <h2 id="{{ .ID }}-heading">{{ .Title }}</h2>
+    <p class="chart-card__summary">{{ .Summary }}</p>
+    <div class="chart-wrap" data-chart>
+      {{ .SVG }}
+      <div class="chart-tooltip" data-chart-tip hidden></div>
+    </div>
+    <details>
+      <summary>{{ $.L.T "history.table.summary" }}</summary>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">{{ $.L.T "history.table.time" }}</th>
+              <th scope="col" class="num">{{ $.L.T "history.table.value" }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{- range .Rows }}
+            <tr>
+              <td>{{ .Time }}</td>
+              <td class="num">{{ .Value }}</td>
+            </tr>
+            {{- end }}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  {{- end }}
+</section>
+{{- end }}

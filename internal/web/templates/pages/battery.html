@@ -1,0 +1,70 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "battery.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "battery.intro" }}</p>
+  </div>
+
+  {{- if not .Data.HasBattery }}
+  {{ template "state" (dict "Kind" "empty" "Icon" "battery-low" "Title" (.L.T "battery.empty_title") "Body" (.L.T "battery.empty_body")) }}
+  {{- else }}
+    {{- if .Data.HasCells }}
+    <section class="card stack" aria-labelledby="battery-cells-heading">
+      <h2 id="battery-cells-heading">{{ .L.T "battery.cells_heading" }}</h2>
+      <p class="chart-card__summary">{{ .Data.CellsSummary }}</p>
+      <p>{{ .Data.DeltaSentence }}</p>
+      <ul class="cell-list">
+        {{- range .Data.Cells }}
+        <li class="cell-item">
+          <span class="cell-item__label">{{ .Label }}</span>
+          <progress class="cell-meter" max="{{ .Max }}" value="{{ .Value }}" aria-label="{{ .Label }}: {{ .Voltage }}">{{ .Voltage }}</progress>
+          <span class="cell-item__value num">{{ .Voltage }}
+            {{- if .Highest }} <span class="pill pill--info">{{ icon "activity" }}<span>{{ $.L.T "battery.cell_highest" }}</span></span>{{ end }}
+            {{- if .Lowest }} <span class="pill pill--info">{{ icon "activity" }}<span>{{ $.L.T "battery.cell_lowest" }}</span></span>{{ end }}
+          </span>
+        </li>
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+
+    {{- if .Data.HasTemps }}
+    <section class="card stack" aria-labelledby="battery-temps-heading">
+      <h2 id="battery-temps-heading">{{ .L.T "battery.temperatures_heading" }}</h2>
+      <p class="chart-card__summary">{{ .Data.TempSummary }}</p>
+      <ul class="stat-list">
+        {{- range .Data.Temps }}
+        <li class="stat-row"><span class="stat-row__label">{{ .Label }}</span><span class="num">{{ .Value }}</span></li>
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+
+    {{- if .Data.HasHealth }}
+    <section class="card stack" aria-labelledby="battery-health-heading">
+      <h2 id="battery-health-heading">{{ .L.T "battery.health_heading" }}</h2>
+      {{- if .Data.SOH }}
+      <p><strong>{{ .L.T "battery.soh" }}:</strong> <span class="num">{{ .Data.SOH }}</span></p>
+      <p>{{ .Data.SOHSentence }}</p>
+      {{- end }}
+      {{- if .Data.Cycles }}
+      <p><strong>{{ .L.T "battery.cycles" }}:</strong> <span class="num">{{ .Data.Cycles }}</span></p>
+      <p>{{ .Data.CyclesSentence }}</p>
+      {{- end }}
+    </section>
+    {{- end }}
+
+    {{- if .Data.HasSwitches }}
+    <section class="card stack" aria-labelledby="battery-switches-heading">
+      <h2 id="battery-switches-heading">{{ .L.T "battery.switches_heading" }}</h2>
+      <ul class="stat-list">
+        {{- range .Data.Switches }}
+        <li class="stat-row"><span class="stat-row__label">{{ .Label }}</span><span>{{ .Value }}</span></li>
+        {{- end }}
+      </ul>
+      {{- if .Data.BalancingSentence }}<p><strong>{{ .L.T "battery.balancing" }}:</strong> {{ .Data.BalancingSentence }}</p>{{ end }}
+    </section>
+    {{- end }}
+  {{- end }}
+</section>
+{{- end }}
