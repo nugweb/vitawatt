@@ -67,15 +67,74 @@ func safeClass(s string) string {
 	return b.String()
 }
 
+type seriesLayout struct {
+	width, height float64
+	padL, padR    float64
+	padT, padB    float64
+	axisLabelY    float64
+	markerY       float64
+	markerSize    float64
+}
+
+func layoutFor(variant string, dualAxis bool) seriesLayout {
+	switch variant {
+	case "narrow":
+		l := seriesLayout{
+			width: 320, height: 250,
+			padL: 44, padR: 12, padT: 60, padB: 46,
+			axisLabelY: 18, markerY: 40, markerSize: 5.4,
+		}
+		if dualAxis {
+			l.padR = 42
+		}
+		return l
+	case "wide":
+		l := seriesLayout{
+			width: 720, height: 300,
+			padL: 54, padR: 18, padT: 76, padB: 46,
+			axisLabelY: 24, markerY: 54, markerSize: 6.2,
+		}
+		if dualAxis {
+			l.padR = 60
+		}
+		return l
+	default:
+		return seriesLayout{
+			width: 640, height: 300,
+			padL: 78, padR: func() float64 {
+				if dualAxis {
+					return 78
+				}
+				return 18
+			}(),
+			padT: 74, padB: 42,
+			axisLabelY: 24, markerY: 52, markerSize: 6.2,
+		}
+	}
+}
+
 func renderSeries(opt Options) string {
 	formatTime := opt.FormatTime
 	if formatTime == nil {
 		formatTime = func(t time.Time) string { return t.UTC().Format("15:04") }
 	}
+	axes := opt.Axes
+	if len(axes) == 0 {
+		axes = []Axis{{Format: opt.Format, Min: opt.Min, Max: opt.Max}}
+	}
+	lay := layoutFor(opt.Variant, len(axes) > 1)
 	var b strings.Builder
 	b.WriteString(`<svg class="chart chart--`)
 	b.WriteString(html.EscapeString(safeClass(opt.Class)))
-	b.WriteString(`" viewBox="0 0 640 300" role="img" aria-labelledby="`)
+	if opt.Variant == "narrow" || opt.Variant == "wide" {
+		b.WriteString(" chart--")
+		b.WriteString(opt.Variant)
+	}
+	b.WriteString(`" viewBox="0 0 `)
+	b.WriteString(strconv.FormatFloat(lay.width, 'f', 0, 64))
+	b.WriteByte(' ')
+	b.WriteString(strconv.FormatFloat(lay.height, 'f', 0, 64))
+	b.WriteString(`" role="img" aria-labelledby="`)
 	b.WriteString(html.EscapeString(opt.ID))
 	b.WriteString(`-title `)
 	b.WriteString(html.EscapeString(opt.ID))
@@ -92,15 +151,10 @@ func renderSeries(opt Options) string {
 		}
 	}
 	if validCount == 0 {
-		b.WriteString(`<rect class="chart-frame" x="0" y="0" width="640" height="300"></rect>`)
-		fmt.Fprintf(&b, `<text class="chart-empty" x="320" y="160" text-anchor="middle">%s</text>`, html.EscapeString(opt.EmptyText))
+		fmt.Fprintf(&b, `<rect class="chart-frame" x="0" y="0" width="%.0f" height="%.0f"></rect>`, lay.width, lay.height)
+		fmt.Fprintf(&b, `<text class="chart-empty" x="%.0f" y="%.0f" text-anchor="middle">%s</text>`, lay.width/2, lay.height/2+5, html.EscapeString(opt.EmptyText))
 		b.WriteString(`</svg>`)
 		return b.String()
-	}
-
-	axes := opt.Axes
-	if len(axes) == 0 {
-		axes = []Axis{{Format: opt.Format, Min: opt.Min, Max: opt.Max}}
 	}
 	formatOf := func(axis int, s *Series) func(float64) string {
 		if s != nil && s.Format != nil {
@@ -214,17 +268,9 @@ func renderSeries(opt Options) string {
 		}
 	}
 
-	const (
-		width  = 640.0
-		height = 300.0
-		padT   = 74.0
-		padB   = 42.0
-	)
-	padL := 78.0
-	padR := 18.0
-	if len(axes) > 1 {
-		padR = 78.0
-	}
+	width, height := lay.width, lay.height
+	padT, padB := lay.padT, lay.padB
+	padL, padR := lay.padL, lay.padR
 	plotW := width - padL - padR
 	plotH := height - padT - padB
 	xOf := func(t time.Time) float64 {
@@ -306,7 +352,7 @@ func renderSeries(opt Options) string {
 				anchor = "end"
 				x = width - padR
 			}
-			fmt.Fprintf(&b, `<text class="chart-axis-label chart-axis-label--%d" x="%.1f" y="24" text-anchor="%s">%s</text>`, i, x, anchor, html.EscapeString(ax.Label))
+			fmt.Fprintf(&b, `<text class="chart-axis-label chart-axis-label--%d" x="%.1f" y="%.1f" text-anchor="%s">%s</text>`, i, x, lay.axisLabelY, anchor, html.EscapeString(ax.Label))
 		}
 	}
 	// Zero line must be visible for signed charts.
@@ -315,8 +361,30 @@ func renderSeries(opt Options) string {
 		fmt.Fprintf(&b, `<line class="chart-zero" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"></line>`, padL, y0, width-padR, y0)
 	}
 	fmt.Fprintf(&b, `<line class="chart-axis" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"></line>`, padL, height-padB, width-padR, height-padB)
-	fmt.Fprintf(&b, `<text class="chart-axis-text" x="%.1f" y="%.1f" text-anchor="start">%s</text>`, padL, height-12, html.EscapeString(formatTime(start)))
-	fmt.Fprintf(&b, `<text class="chart-axis-text" x="%.1f" y="%.1f" text-anchor="end">%s</text>`, width-padR, height-12, html.EscapeString(formatTime(end)))
+	if len(opt.TimeTicks) > 0 {
+		labelY := height - padB + 17
+		subY := labelY + 14
+		for _, tick := range opt.TimeTicks {
+			if tick.At.Before(start) || tick.At.After(end) {
+				continue
+			}
+			x := xOf(tick.At)
+			fmt.Fprintf(&b, `<line class="chart-grid chart-grid--vertical" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"></line>`, x, padT, x, height-padB)
+			anchor := "middle"
+			if x < 32 {
+				anchor = "start"
+			} else if x > width-32 {
+				anchor = "end"
+			}
+			fmt.Fprintf(&b, `<text class="chart-axis-text chart-axis-text--tick" x="%.1f" y="%.1f" text-anchor="%s">%s</text>`, x, labelY, anchor, html.EscapeString(tick.Label))
+			if tick.Sub != "" {
+				fmt.Fprintf(&b, `<text class="chart-axis-text chart-axis-text--sub" x="%.1f" y="%.1f" text-anchor="%s">%s</text>`, x, subY, anchor, html.EscapeString(tick.Sub))
+			}
+		}
+	} else {
+		fmt.Fprintf(&b, `<text class="chart-axis-text" x="%.1f" y="%.1f" text-anchor="start">%s</text>`, padL, height-12, html.EscapeString(formatTime(start)))
+		fmt.Fprintf(&b, `<text class="chart-axis-text" x="%.1f" y="%.1f" text-anchor="end">%s</text>`, width-padR, height-12, html.EscapeString(formatTime(end)))
+	}
 
 	// Threshold lines.
 	for _, th := range opt.Thresholds {
@@ -397,13 +465,12 @@ func renderSeries(opt Options) string {
 	}
 
 	// Point event markers in the strip above the plot.
-	markerY := padT - 22
 	for _, m := range opt.Markers {
 		if m.At.Before(start) || m.At.After(end) {
 			continue
 		}
 		x := xOf(m.At)
-		renderMarker(&b, x, markerY, m)
+		renderMarker(&b, x, lay.markerY, m, lay.markerSize)
 	}
 	b.WriteString(`</svg>`)
 	return b.String()
@@ -481,13 +548,33 @@ func renderSignedFills(b *strings.Builder, s Series, axis int, xOf func(time.Tim
 	}
 }
 
-func renderMarker(b *strings.Builder, cx, cy float64, m Marker) {
-	cls := "chart-marker chart-marker--" + safeClass(m.Class) + " chart-marker-shape--" + safeClass(m.Shape)
-	tip := html.EscapeString(m.Label)
-	size := 6.2
+func renderMarker(b *strings.Builder, cx, cy float64, m Marker, size float64) {
 	shape := m.Shape
 	if shape == "" {
 		shape = "circle"
+	}
+	cls := "chart-marker chart-marker--" + safeClass(m.Class) + " chart-marker-shape--" + safeClass(shape)
+	writeMarkerShape(b, cx, cy, size, shape, cls, m.Label)
+}
+
+// MarkerIcon renders the same marker shape used on charts as a small inline
+// SVG, so legends and event lists share one shape vocabulary with the chart.
+func MarkerIcon(shape, class string) string {
+	if shape == "" {
+		shape = "circle"
+	}
+	cls := "chart-marker chart-marker--" + safeClass(class) + " chart-marker-shape--" + safeClass(shape)
+	var b strings.Builder
+	b.WriteString(`<svg class="marker-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">`)
+	writeMarkerShape(&b, 8, 8, 5.2, shape, cls, "")
+	b.WriteString(`</svg>`)
+	return b.String()
+}
+
+func writeMarkerShape(b *strings.Builder, cx, cy, size float64, shape, cls, tip string) {
+	attr := ""
+	if tip != "" {
+		attr = ` data-tip="` + html.EscapeString(tip) + `"`
 	}
 	writePoly := func(points [][2]float64) {
 		var sb strings.Builder
@@ -497,11 +584,11 @@ func renderMarker(b *strings.Builder, cx, cy float64, m Marker) {
 			}
 			fmt.Fprintf(&sb, "%.1f,%.1f", cx+p[0]*size, cy+p[1]*size)
 		}
-		fmt.Fprintf(b, `<polygon class="%s" data-tip="%s" points="%s"></polygon>`, cls, tip, sb.String())
+		fmt.Fprintf(b, `<polygon class="%s"%s points="%s"></polygon>`, cls, attr, sb.String())
 	}
 	switch shape {
 	case "square":
-		fmt.Fprintf(b, `<rect class="%s" data-tip="%s" x="%.1f" y="%.1f" width="%.1f" height="%.1f"></rect>`, cls, tip, cx-size*0.75, cy-size*0.75, size*1.5, size*1.5)
+		fmt.Fprintf(b, `<rect class="%s"%s x="%.1f" y="%.1f" width="%.1f" height="%.1f"></rect>`, cls, attr, cx-size*0.75, cy-size*0.75, size*1.5, size*1.5)
 	case "triangle":
 		writePoly([][2]float64{{0, -1}, {-0.95, 0.8}, {0.95, 0.8}})
 	case "diamond":
@@ -522,14 +609,14 @@ func renderMarker(b *strings.Builder, cx, cy float64, m Marker) {
 		}
 		writePoly(pts)
 	case "cross":
-		fmt.Fprintf(b, `<path class="%s chart-marker--outline" data-tip="%s" d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"></path>`,
-			cls, tip, cx-size*0.75, cy-size*0.75, cx+size*0.75, cy+size*0.75, cx+size*0.75, cy-size*0.75, cx-size*0.75, cy+size*0.75)
+		fmt.Fprintf(b, `<path class="%s chart-marker--outline"%s d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"></path>`,
+			cls, attr, cx-size*0.75, cy-size*0.75, cx+size*0.75, cy+size*0.75, cx+size*0.75, cy-size*0.75, cx-size*0.75, cy+size*0.75)
 	case "plus":
-		fmt.Fprintf(b, `<path class="%s chart-marker--outline" data-tip="%s" d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"></path>`,
-			cls, tip, cx-size*0.85, cy, cx+size*0.85, cy, cx, cy-size*0.85, cx, cy+size*0.85)
+		fmt.Fprintf(b, `<path class="%s chart-marker--outline"%s d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f"></path>`,
+			cls, attr, cx-size*0.85, cy, cx+size*0.85, cy, cx, cy-size*0.85, cx, cy+size*0.85)
 	case "ring":
-		fmt.Fprintf(b, `<circle class="%s chart-marker--outline" data-tip="%s" cx="%.1f" cy="%.1f" r="%.1f"></circle>`, cls, tip, cx, cy, size*0.72)
+		fmt.Fprintf(b, `<circle class="%s chart-marker--outline"%s cx="%.1f" cy="%.1f" r="%.1f"></circle>`, cls, attr, cx, cy, size*0.72)
 	default:
-		fmt.Fprintf(b, `<circle class="%s" data-tip="%s" cx="%.1f" cy="%.1f" r="%.1f"></circle>`, cls, tip, cx, cy, size*0.72)
+		fmt.Fprintf(b, `<circle class="%s"%s cx="%.1f" cy="%.1f" r="%.1f"></circle>`, cls, attr, cx, cy, size*0.72)
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/nugweb/vitawatt/internal/chart"
 	"github.com/nugweb/vitawatt/internal/i18n"
 	"github.com/nugweb/vitawatt/internal/web/middleware"
 )
@@ -104,6 +105,11 @@ func (r *Renderer) funcs() template.FuncMap {
 			return template.HTML(markup), nil //nolint:gosec // name and classes are validated above, href is escaped
 		},
 		"flowClass": flowClasses,
+		// eventMarker draws the same shape as the chart marker for legends and
+		// event lists. chart.MarkerIcon sanitizes its class names.
+		"eventMarker": func(shape, class string) template.HTML {
+			return template.HTML(chart.MarkerIcon(shape, class)) //nolint:gosec // shape and class are sanitized, markup is fixed
+		},
 		"dict": func(kv ...any) (map[string]any, error) {
 			if len(kv)%2 != 0 {
 				return nil, fmt.Errorf("dict needs an even number of arguments")

@@ -16,6 +16,10 @@
   stroke: var(--border);
   stroke-width: 1;
 }
+.chart-grid--vertical {
+  stroke: var(--border);
+  stroke-width: 1;
+}
 .chart-axis {
   stroke: var(--border-strong);
   stroke-width: 1;
@@ -389,11 +393,132 @@
   font-size: var(--text-sm);
 }
 
+/* Responsive layouts: the narrow drawing has its own 320-unit coordinate
+   system, so text stays readable on a 360 px phone instead of being scaled
+   down from the desktop drawing. Only one variant is displayed at a time. */
+.chart--narrow {
+  display: none;
+  max-width: 20rem;
+}
+.chart--narrow .chart-axis-text,
+.chart--narrow .chart-axis-label,
+.chart--narrow .chart-threshold-label {
+  font-size: 15px;
+}
+.chart--narrow .chart-axis-text--sub {
+  font-size: 14px;
+}
+.chart--narrow .chart-empty {
+  font-size: 16px;
+}
+.chart--wide .chart-axis-text,
+.chart--wide .chart-axis-label,
+.chart--wide .chart-threshold-label {
+  font-size: 13px;
+}
+.chart--wide .chart-empty {
+  font-size: 15px;
+}
+
+.marker-icon {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  vertical-align: -0.15em;
+}
+.marker-icon .chart-marker {
+  stroke-width: 1.4;
+}
+.marker-icon .chart-marker--outline {
+  stroke-width: 1.8;
+}
+
+.trend-event-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.trend-event-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.trend-event-legend__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+.event-stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.event-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.event-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.event-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.event-item__time {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.event-item__sentence {
+  margin: 0;
+}
+.event-item__duration {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.event-table {
+  display: none;
+}
+
 @media (max-width: 40rem) {
-  .chart-axis-text,
-  .chart-axis-label,
-  .chart-threshold-label,
-  .chart-empty {
+  .chart--wide {
+    display: none;
+  }
+  .chart--narrow {
+    display: block;
+  }
+  .chart:not(.chart--narrow):not(.chart--wide) .chart-axis-text,
+  .chart:not(.chart--narrow):not(.chart--wide) .chart-axis-label,
+  .chart:not(.chart--narrow):not(.chart--wide) .chart-threshold-label,
+  .chart:not(.chart--narrow):not(.chart--wide) .chart-empty {
     font-size: 28px;
+  }
+}
+@media (min-width: 40rem) {
+  .event-stack {
+    display: none;
+  }
+  .event-table {
+    display: block;
   }
 }

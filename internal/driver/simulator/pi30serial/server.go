@@ -145,21 +145,25 @@ func (s *Server) serve() {
 			}
 			continue
 		}
-		nr, err := unix.Read(s.master, buf)
-		if err != nil {
-			if errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EINTR) {
-				continue
+		// Drain everything currently queued so a command is never left
+		// sitting in the pty input buffer behind an earlier reply.
+		for {
+			nr, err := unix.Read(s.master, buf)
+			if err != nil {
+				if errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EINTR) {
+					break
+				}
+				return
 			}
-			return
-		}
-		if nr <= 0 {
-			continue
-		}
-		pending = append(pending, buf[:nr]...)
-		pending = s.process(pending)
-		// A line without a terminator must not grow without bound.
-		if len(pending) > pi30frame.MaxFrameLen*2 {
-			pending = nil
+			if nr <= 0 {
+				break
+			}
+			pending = append(pending, buf[:nr]...)
+			pending = s.process(pending)
+			// A line without a terminator must not grow without bound.
+			if len(pending) > pi30frame.MaxFrameLen*2 {
+				pending = nil
+			}
 		}
 	}
 }

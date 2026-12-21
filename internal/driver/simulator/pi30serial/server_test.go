@@ -1,11 +1,14 @@
 package pi30serial
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/nugweb/vitawatt/internal/pi30frame"
 )
@@ -20,27 +23,87 @@ func openClient(t *testing.T, s *Server) *os.File {
 	return f
 }
 
+// flushInput discards any stale bytes that might still be queued from an
+// earlier exchange, so each command starts from a clean frame boundary.
+func flushInput(t *testing.T, f *os.File) {
+	t.Helper()
+	if err := unix.IoctlSetInt(int(f.Fd()), unix.TCFLSH, unix.TCIFLUSH); err != nil {
+		t.Fatalf("flush pty input: %v", err)
+	}
+}
+
+func writeAll(t *testing.T, f *os.File, data []byte) {
+	t.Helper()
+	for len(data) > 0 {
+		n, err := f.Write(data)
+		if err != nil {
+			t.Fatalf("write pty: %v", err)
+		}
+		if n <= 0 {
+			t.Fatal("zero-byte pty write")
+		}
+		data = data[n:]
+	}
+}
+
+// readFrame reads exactly one CR-terminated frame with a generous deadline.
+// It does not spawn a goroutine that could outlive a short select timeout.
 func readFrame(t *testing.T, f *os.File) []byte {
 	t.Helper()
-	type result struct {
-		frame []byte
-		err   error
-	}
-	ch := make(chan result, 1)
-	go func() {
-		frame, err := pi30frame.Read(f)
-		ch <- result{frame, err}
-	}()
-	select {
-	case r := <-ch:
-		if r.err != nil {
-			t.Fatalf("read frame: %v", r.err)
+	fd := int(f.Fd())
+	deadline := time.Now().Add(10 * time.Second)
+	frame := make([]byte, 0, 128)
+	one := make([]byte, 1)
+	pfd := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}} //nolint:gosec // Linux fd fits in int32
+	for {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			t.Fatal("timed out waiting for a PI30 response")
+			return nil
 		}
-		return r.frame
-	case <-time.After(3 * time.Second):
-		t.Fatal("timed out waiting for a PI30 response")
-		return nil
+		ms := int(remaining / time.Millisecond)
+		pfd[0].Revents = 0
+		n, err := unix.Poll(pfd, ms)
+		if err != nil {
+			if errors.Is(err, unix.EINTR) {
+				continue
+			}
+			t.Fatalf("poll pty: %v", err)
+		}
+		if n == 0 {
+			continue
+		}
+		if pfd[0].Revents&(unix.POLLHUP|unix.POLLERR|unix.POLLNVAL) != 0 {
+			t.Fatal("pty hung up while waiting for a response")
+		}
+		if pfd[0].Revents&unix.POLLIN == 0 {
+			continue
+		}
+		nr, err := unix.Read(fd, one)
+		if err != nil {
+			if errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EINTR) {
+				continue
+			}
+			t.Fatalf("read pty: %v", err)
+		}
+		if nr == 0 {
+			continue
+		}
+		frame = append(frame, one[0])
+		if one[0] == '\r' {
+			return frame
+		}
+		if len(frame) > pi30frame.MaxFrameLen {
+			t.Fatalf("PI30 frame exceeded %d bytes", pi30frame.MaxFrameLen)
+		}
 	}
+}
+
+func exchange(t *testing.T, f *os.File, cmd string) []byte {
+	t.Helper()
+	flushInput(t, f)
+	writeAll(t, f, pi30frame.Command(cmd))
+	return readFrame(t, f)
 }
 
 func TestAnswersAllCommandsWithValidCRC(t *testing.T) {
@@ -52,10 +115,7 @@ func TestAnswersAllCommandsWithValidCRC(t *testing.T) {
 	client := openClient(t, s)
 
 	for _, cmd := range []string{"QPI", "QID", "QVFW", "QPIGS", "QMOD", "QPIWS", "QPIRI"} {
-		if _, err := client.Write(pi30frame.Command(cmd)); err != nil {
-			t.Fatalf("write %s: %v", cmd, err)
-		}
-		wire := readFrame(t, client)
+		wire := exchange(t, client, cmd)
 		payload, err := pi30frame.DecodeResponse(wire)
 		if err != nil {
 			t.Fatalf("%s: invalid response frame % x: %v", cmd, wire, err)
@@ -92,14 +152,11 @@ func TestUnknownCommandIsNAKAndMalformedIsIgnored(t *testing.T) {
 	defer func() { _ = s.Close() }()
 	client := openClient(t, s)
 
+	flushInput(t, client)
 	bad := pi30frame.Command("QPI")
 	bad[len(bad)-2] ^= 0xFF
-	if _, err := client.Write(bad); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := client.Write(pi30frame.Command("ZZZZ")); err != nil {
-		t.Fatal(err)
-	}
+	writeAll(t, client, bad)
+	writeAll(t, client, pi30frame.Command("ZZZZ"))
 	wire := readFrame(t, client)
 	payload, err := pi30frame.DecodeResponse(wire)
 	if err != nil {

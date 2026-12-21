@@ -9,3 +9,5 @@ events.sensor.
 events.level.
 settings.notice.
 battery.trend.range.
+date.weekday.
+battery.trend.marker.

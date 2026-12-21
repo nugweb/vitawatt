@@ -38,16 +38,17 @@ type batteryTrendRow struct {
 }
 
 type batteryTrendChart struct {
-	ID       string
-	Title    string
-	Summary  string
-	Source   string
-	Legend   []batteryTrendLegend
-	SVG      template.HTML
-	HasSVG   bool
-	Rows     []batteryTrendRow
-	Stats    []batteryStatView
-	Children []batteryTrendChart
+	ID        string
+	Title     string
+	Summary   string
+	Source    string
+	Legend    []batteryTrendLegend
+	NarrowSVG template.HTML
+	WideSVG   template.HTML
+	HasSVG    bool
+	Rows      []batteryTrendRow
+	Stats     []batteryStatView
+	Children  []batteryTrendChart
 }
 
 type batteryTrendEvent struct {
@@ -56,15 +57,23 @@ type batteryTrendEvent struct {
 	Duration   string
 	LevelLabel string
 	PillLevel  string
-	Icon       string
+	Shape      string
+	Class      string
 	Ongoing    bool
 }
 
+type batteryTrendEventLegend struct {
+	Label string
+	Shape string
+	Class string
+}
+
 type batteryTrendView struct {
-	Ranges    []historyRangeLink
-	Charts    []batteryTrendChart
-	Events    []batteryTrendEvent
-	HasEvents bool
+	Ranges      []historyRangeLink
+	Charts      []batteryTrendChart
+	Events      []batteryTrendEvent
+	EventLegend []batteryTrendEventLegend
+	HasEvents   bool
 }
 
 type eventMarkerSpec struct {
@@ -144,11 +153,10 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 				bands[chartKey] = append(bands[chartKey], chart.Band{
 					From: ev.StartedAt, To: end, Label: sentence, Class: spec.Class,
 				})
-			} else {
-				markers[chartKey] = append(markers[chartKey], chart.Marker{
-					At: ev.StartedAt, Label: sentence, Class: spec.Class, Shape: spec.Shape,
-				})
 			}
+			markers[chartKey] = append(markers[chartKey], chart.Marker{
+				At: ev.StartedAt, Label: sentence, Class: spec.Class, Shape: spec.Shape,
+			})
 		}
 	}
 	sort.Slice(relevant, func(i, j int) bool {
@@ -157,12 +165,22 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 		}
 		return relevant[i].StartedAt.Before(relevant[j].StartedAt)
 	})
+	seenLegend := map[string]bool{}
 	for _, ev := range relevant {
 		spec := eventMarkerSpecs[ev.Code]
+		if !seenLegend[ev.Code] {
+			seenLegend[ev.Code] = true
+			view.EventLegend = append(view.EventLegend, batteryTrendEventLegend{
+				Label: l.T("battery.trend.marker." + ev.Code),
+				Shape: spec.Shape, Class: spec.Class,
+			})
+		}
 		row := batteryTrendEvent{
 			Time:       l.DateTime(ev.StartedAt),
 			Sentence:   events.Sentence(l, ev),
 			LevelLabel: l.T("events.level." + string(ev.Level)),
+			Shape:      spec.Shape,
+			Class:      spec.Class,
 			Ongoing:    ev.Ongoing(),
 		}
 		switch ev.Level {
@@ -173,7 +191,6 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 		default:
 			row.PillLevel = "warn"
 		}
-		row.Icon = spec.Icon
 		switch {
 		case ev.Ongoing():
 			row.Duration = l.T("events.ongoing")
@@ -186,12 +203,6 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 	}
 	view.HasEvents = len(view.Events) > 0
 
-	timeFormatAxis := l.DateTime
-	if to.Sub(from) <= 12*time.Hour {
-		timeFormatAxis = l.Time
-	} else {
-		timeFormatAxis = l.Date
-	}
 	timeFormatTable := l.DateTime
 
 	buildChart := func(id, titleKey, class string, series []chart.Series, axes []chart.Axis, thresholdsList []chart.Threshold, legend []batteryTrendLegend, summary string, rangesOf []history.TrendSeries, rowFormats []func(float64) string) batteryTrendChart {
@@ -200,13 +211,13 @@ func (w *Web) buildBatteryTrend(ctx context.Context, l i18n.Localizer, values ma
 			ID: id, Title: title, Summary: summary, Legend: legend,
 			Source: "", HasSVG: true,
 		}
-		svg := chart.Render(chart.Options{
+		base := chart.Options{
 			ID: id, Title: title, Description: summary, Class: class,
 			Series: series, Axes: axes, Thresholds: thresholdsList,
 			Bands: bands[idClassToKey(id)], Markers: markers[idClassToKey(id)],
-			Start: from, End: to, FormatTime: timeFormatAxis, EmptyText: l.T("history.chart.no_data"),
-		})
-		out.SVG = template.HTML(svg) //nolint:gosec // chart.Render escapes all text
+			Start: from, End: to, FormatTime: timeFormatTable, EmptyText: l.T("history.chart.no_data"),
+		}
+		out.NarrowSVG, out.WideSVG = renderChartVariants(l, base)
 		for si, rs := range rangesOf {
 			format := rowFormats[si]
 			for _, p := range rs.Points {
@@ -723,31 +734,29 @@ func buildTrendHealth(l i18n.Localizer, values map[metric.ID]float64, trend hist
 		if !hasCurrentSOH && len(solValid) > 0 {
 			val = solValid[len(solValid)-1].Value
 		}
-		card.Stats = append(card.Stats, batteryStatView{
-			Label: l.T("battery.soh"), Value: l.Quantity(val, 0, "%"),
-		})
+		child := buildHealthTrendItem(l, "battery-trend-soh", l.T("battery.soh"), sohSeries, rangeDur, from, to, 0.05,
+			func(v float64) string { return l.Quantity(v, 0, "%") })
+		if child != nil {
+			card.Children = append(card.Children, *child)
+		} else {
+			card.Stats = append(card.Stats, batteryStatView{
+				Label: l.T("battery.soh"), Value: l.Quantity(val, 0, "%"),
+			})
+		}
 	}
 	if hasCycles {
 		val := currentCycles
 		if !hasCurrentCycles && len(cycValid) > 0 {
 			val = cycValid[len(cycValid)-1].Value
 		}
-		card.Stats = append(card.Stats, batteryStatView{
-			Label: l.T("battery.cycles"), Value: l.Number(val, 0),
-		})
-	}
-	if hasSOH {
-		child := buildHealthTrendItem(l, "battery-trend-soh", l.T("battery.soh"), sohSeries, rangeDur, from, to, 0.05,
-			func(v float64) string { return l.Quantity(v, 0, "%") })
-		if child != nil {
-			card.Children = append(card.Children, *child)
-		}
-	}
-	if hasCycles {
 		child := buildHealthTrendItem(l, "battery-trend-cycles", l.T("battery.cycles"), cyclesSeries, rangeDur, from, to, 0.5,
 			func(v float64) string { return l.Number(v, 0) })
 		if child != nil {
 			card.Children = append(card.Children, *child)
+		} else {
+			card.Stats = append(card.Stats, batteryStatView{
+				Label: l.T("battery.cycles"), Value: l.Number(val, 0),
+			})
 		}
 	}
 	return card
@@ -824,20 +833,26 @@ func buildHealthTrendItem(l i18n.Localizer, id, title string, series history.Tre
 	axes := []chart.Axis{{
 		Label: axisLabel, Format: func(v float64) string { return l.Number(v, 0) },
 	}}
-	svg := chart.Render(chart.Options{
+	base := chart.Options{
 		ID: id, Title: title, Description: item.Summary, Class: "battery",
 		Series: []chart.Series{{Label: title, Class: class, Points: trendPoints(series.Points, 1, 0)}},
-		Axes:   axes, Start: from, End: to, FormatTime: timeAxisFormatter(l, from, to),
+		Axes:   axes, Start: from, End: to, FormatTime: l.DateTime,
 		EmptyText: l.T("history.chart.no_data"),
-	})
-	item.SVG = template.HTML(svg) //nolint:gosec // chart.Render escapes all text
+	}
+	item.NarrowSVG, item.WideSVG = renderChartVariants(l, base)
 	item.HasSVG = true
 	return item
 }
 
-func timeAxisFormatter(l i18n.Localizer, from, to time.Time) func(time.Time) string {
-	if to.Sub(from) <= 12*time.Hour {
-		return l.Time
-	}
-	return l.Date
+func renderChartVariants(l i18n.Localizer, base chart.Options) (template.HTML, template.HTML) {
+	wide := base
+	wide.Variant = "wide"
+	wide.TimeTicks = chartTimeTicks(l, base.Start, base.End, false)
+	narrow := base
+	narrow.Variant = "narrow"
+	narrow.ID = base.ID + "-narrow"
+	narrow.TimeTicks = chartTimeTicks(l, base.Start, base.End, true)
+	narrowSVG := chart.Render(narrow)
+	wideSVG := chart.Render(wide)
+	return template.HTML(narrowSVG), template.HTML(wideSVG) //nolint:gosec // chart.Render escapes all text
 }

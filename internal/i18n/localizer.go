@@ -40,6 +40,16 @@ func (l Localizer) Power(w float64) string { return l.B.Power(l.Lang, w) }
 
 func (l Localizer) Date(t time.Time) string { return l.B.Date(l.Lang, t, l.Loc) }
 
+func (l Localizer) ShortDate(t time.Time) string { return l.B.ShortDate(l.Lang, t, l.Loc) }
+
+func (l Localizer) Weekday(day time.Weekday) string { return l.B.Weekday(l.Lang, day) }
+
+func (l Localizer) WeekdayDate(t time.Time) string {
+	return l.B.WeekdayDate(l.Lang, t, l.Loc)
+}
+
+func (l Localizer) Hour(t time.Time) string { return l.B.Hour(l.Lang, t, l.Loc) }
+
 func (l Localizer) Time(t time.Time) string { return l.B.Time(l.Lang, t, l.Loc) }
 
 func (l Localizer) DateTime(t time.Time) string { return l.B.DateTime(l.Lang, t, l.Loc) }

@@ -39,9 +39,21 @@ type Options struct {
 	Thresholds []Threshold
 	Bands      []Band
 	Markers    []Marker
+	TimeTicks  []TimeTick
 	Start      time.Time
 	End        time.Time
 	ZeroBase   bool
+	// Variant selects a responsive layout: "narrow" (phone), "wide" (desktop)
+	// or empty for the legacy 640 px layout.
+	Variant string
+}
+
+// TimeTick is one labeled x-axis tick. Sub is an optional second line, used
+// for a date under a midnight hour in a short range.
+type TimeTick struct {
+	At    time.Time
+	Label string
+	Sub   string
 }
 
 const (

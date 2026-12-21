@@ -44,11 +44,9 @@
     <section class="card stack" aria-labelledby="battery-health-heading">
       <h2 id="battery-health-heading">{{ .L.T "battery.health_heading" }}</h2>
       {{- if .Data.SOH }}
-      <p><strong>{{ .L.T "battery.soh" }}:</strong> <span class="num">{{ .Data.SOH }}</span></p>
       <p>{{ .Data.SOHSentence }}</p>
       {{- end }}
       {{- if .Data.Cycles }}
-      <p><strong>{{ .L.T "battery.cycles" }}:</strong> <span class="num">{{ .Data.Cycles }}</span></p>
       <p>{{ .Data.CyclesSentence }}</p>
       {{- end }}
     </section>
@@ -70,6 +68,13 @@
       <div class="page-head">
         <h2 id="battery-trend-heading">{{ .L.T "battery.trend.heading" }}</h2>
         <p class="page-head__lead">{{ .L.T "battery.trend.intro" }}</p>
+        {{- if .Data.Trend.EventLegend }}
+        <ul class="trend-event-legend" aria-label="{{ .L.T "battery.trend.event_legend_label" }}">
+          {{- range .Data.Trend.EventLegend }}
+          <li class="trend-event-legend__item"><span class="trend-event-legend__icon">{{ eventMarker .Shape .Class }}</span><span>{{ .Label }}</span></li>
+          {{- end }}
+        </ul>
+        {{- end }}
       </div>
 
       <nav class="range-tabs" aria-label="{{ .L.T "battery.trend.range_label" }}">
@@ -99,7 +104,8 @@
         {{- end }}
         {{- if .HasSVG }}
         <div class="chart-wrap" data-chart>
-          {{ .SVG }}
+          {{ .NarrowSVG }}
+          {{ .WideSVG }}
           <div class="chart-tooltip" data-chart-tip hidden></div>
         </div>
         {{- end }}
@@ -134,7 +140,8 @@
           {{- if .Summary }}<p class="chart-card__summary">{{ .Summary }}</p>{{ end }}
           {{- if .HasSVG }}
           <div class="chart-wrap" data-chart>
-            {{ .SVG }}
+            {{ .NarrowSVG }}
+            {{ .WideSVG }}
             <div class="chart-tooltip" data-chart-tip hidden></div>
           </div>
           {{- end }}
@@ -175,7 +182,19 @@
         {{- if not .Data.Trend.HasEvents }}
         <p>{{ .L.T "battery.trend.events_none" }}</p>
         {{- else }}
-        <div class="table-wrap">
+        <ul class="event-stack">
+          {{- range .Data.Trend.Events }}
+          <li class="event-item">
+            <div class="event-item__head">
+              <span class="event-item__time">{{ .Time }}</span>
+              <span class="pill pill--{{ .PillLevel }}">{{ eventMarker .Shape .Class }}<span>{{ .LevelLabel }}</span></span>
+            </div>
+            <p class="event-item__sentence">{{ .Sentence }}</p>
+            <p class="event-item__duration">{{ $.L.T "battery.trend.event_duration_label" }}: {{ .Duration }}</p>
+          </li>
+          {{- end }}
+        </ul>
+        <div class="table-wrap event-table">
           <table class="table">
             <thead>
               <tr>
@@ -188,7 +207,7 @@
               {{- range .Data.Trend.Events }}
               <tr>
                 <td>{{ .Time }}</td>
-                <td>{{ template "pill" (dict "Level" .PillLevel "Icon" .Icon "Text" .LevelLabel) }} {{ .Sentence }}</td>
+                <td><span class="pill pill--{{ .PillLevel }}">{{ eventMarker .Shape .Class }}<span>{{ .LevelLabel }}</span></span> {{ .Sentence }}</td>
                 <td>{{ .Duration }}</td>
               </tr>
               {{- end }}

@@ -62,7 +62,7 @@ func TestBatteryTrendSummarySentencesEnAndID(t *testing.T) {
 	if got := voltageSummary(en, vPtsDown, start, end); !strings.Contains(got, "Pack voltage fell from 27.2 V to 25.4 V") {
 		t.Errorf("voltage down summary = %q", got)
 	}
-	if got := voltageSummary(id, vPtsDown, start, end); !strings.Contains(got, "Tegangan pack turun dari 27,2 V menjadi 25,4 V") {
+	if got := voltageSummary(id, vPtsDown, start, end); !strings.Contains(got, "Tegangan paket turun dari 27,2 V menjadi 25,4 V") {
 		t.Errorf("voltage down summary id = %q", got)
 	}
 	if got := voltageSummary(en, []history.TrendPoint{trendPoint(start, 25.4), trendPoint(end, 27.2)}, start, end); !strings.Contains(got, "rose from 25.4 V to 27.2 V") {
@@ -91,7 +91,7 @@ func TestBatteryTrendSummarySentencesEnAndID(t *testing.T) {
 	idFlat := buildHealthTrendItem(id, "battery-trend-soh", "Kesehatan baterai",
 		history.TrendSeries{Metric: metric.BMSSOH, Points: []history.TrendPoint{trendPoint(start, 98), trendPoint(start.Add(7*24*time.Hour), 98)}},
 		7*24*time.Hour, start, start.Add(7*24*time.Hour), 0.05, func(v float64) string { return id.Quantity(v, 0, "%") })
-	if idFlat == nil || !strings.Contains(idFlat.Summary, "tidak berubah di 98%") || idFlat.HasSVG {
+	if idFlat == nil || !strings.Contains(idFlat.Summary, "Tidak berubah di 98%") || idFlat.HasSVG {
 		t.Errorf("id stable health = %+v", idFlat)
 	}
 	enPower := powerSummary(en,
@@ -313,8 +313,8 @@ func TestBatteryTrendHealthStableAndChanging(t *testing.T) {
 		})
 	}
 	body := h.request(http.MethodGet, "http://example.test/battery?range=7d", nil, cookie).Body.String()
-	if !strings.Contains(body, "State of health did not change at 98% over 7 days.") ||
-		!strings.Contains(body, "Charge cycles did not change at 120 over 7 days.") {
+	if !strings.Contains(body, "Did not change at 98% over 7 days.") ||
+		!strings.Contains(body, "Did not change at 120 over 7 days.") {
 		t.Errorf("stable health sentence missing: %s", body)
 	}
 	if strings.Contains(body, `id="battery-trend-soh-title"`) || strings.Contains(body, `id="battery-trend-cycles-title"`) {
@@ -332,10 +332,10 @@ func TestBatteryTrendHealthStableAndChanging(t *testing.T) {
 		})
 	}
 	body2 := h2.request(http.MethodGet, "http://example.test/battery?range=7d", nil, cookie2).Body.String()
-	if !strings.Contains(body2, `id="battery-trend-soh-title"`) || !strings.Contains(body2, "State of health fell from 99% to 97%") {
+	if !strings.Contains(body2, `id="battery-trend-soh-title"`) || !strings.Contains(body2, "Fell from 99% to 97%") {
 		t.Errorf("changing SOH trend missing: %s", body2)
 	}
-	if !strings.Contains(body2, `id="battery-trend-cycles-title"`) || !strings.Contains(body2, "Charge cycles rose from 120 to 122") {
+	if !strings.Contains(body2, `id="battery-trend-cycles-title"`) || !strings.Contains(body2, "Rose from 120 to 122") {
 		t.Errorf("changing cycles trend missing: %s", body2)
 	}
 }

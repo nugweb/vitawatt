@@ -84,6 +84,32 @@ func (b *Bundle) Time(lang string, t time.Time, loc *time.Location) string {
 	return t.In(loc).Format(b.meta(lang, "meta.time"))
 }
 
+// Hour formats a clock tick on the hour, such as "2 PM" or "14.00".
+func (b *Bundle) Hour(lang string, t time.Time, loc *time.Location) string {
+	return t.In(loc).Format(b.meta(lang, "meta.time_hour"))
+}
+
+// ShortDate formats the calendar date of t without the year.
+func (b *Bundle) ShortDate(lang string, t time.Time, loc *time.Location) string {
+	t = t.In(loc)
+	return b.T(lang, "meta.date_short",
+		"day", t.Day(),
+		"month", b.T(lang, "date.month."+strconv.Itoa(int(t.Month()))))
+}
+
+// Weekday returns the short weekday name for a calendar day.
+func (b *Bundle) Weekday(lang string, day time.Weekday) string {
+	return b.T(lang, "date.weekday."+strconv.Itoa(int(day)))
+}
+
+// WeekdayDate formats the weekday followed by a short date.
+func (b *Bundle) WeekdayDate(lang string, t time.Time, loc *time.Location) string {
+	t = t.In(loc)
+	return b.T(lang, "meta.weekday_date",
+		"weekday", b.Weekday(lang, t.Weekday()),
+		"date", b.ShortDate(lang, t, loc))
+}
+
 // DateTime formats both the date and the clock time of t in loc.
 func (b *Bundle) DateTime(lang string, t time.Time, loc *time.Location) string {
 	return b.T(lang, "meta.datetime", "date", b.Date(lang, t, loc), "time", b.Time(lang, t, loc))
