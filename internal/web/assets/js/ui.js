@@ -52,6 +52,28 @@
     location.reload();
   });
 
+  // Account menu: <details data-user-menu>. Enter and Space toggle the
+  // summary natively; Escape and an outside click close it and return focus.
+  function closeUserMenu(menu, returnFocus) {
+    if (!menu.open) return;
+    menu.open = false;
+    if (returnFocus) {
+      var trigger = menu.querySelector("summary");
+      if (trigger) trigger.focus();
+    }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    document.querySelectorAll("details[data-user-menu][open]").forEach(function (menu) {
+      closeUserMenu(menu, true);
+    });
+  });
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll("details[data-user-menu][open]").forEach(function (menu) {
+      if (!menu.contains(e.target)) closeUserMenu(menu, true);
+    });
+  });
+
   // Dialogs: <button data-dialog-open="id"> and <button data-dialog-close>.
   document.addEventListener("click", function (e) {
     var open = e.target.closest("[data-dialog-open]");

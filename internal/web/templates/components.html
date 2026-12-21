@@ -62,3 +62,12 @@
   <span class="skeleton" aria-hidden="true"></span>
 </div>
 {{- end }}
+
+{{/* theme_switch: segmented light/dark/system control; takes the page (L, Theme). */}}
+{{ define "theme_switch" -}}
+<div class="segmented" role="group" aria-label="{{ .L.T "theme.label" }}">
+  <button type="button" class="btn btn--icon" data-set-theme="light" aria-pressed="{{ if eq .Theme "light" }}true{{ else }}false{{ end }}" title="{{ .L.T "theme.light" }}" aria-label="{{ .L.T "theme.light" }}">{{ icon "sun" }}<span class="sr-only">{{ .L.T "theme.light" }}</span></button>
+  <button type="button" class="btn btn--icon" data-set-theme="dark" aria-pressed="{{ if eq .Theme "dark" }}true{{ else }}false{{ end }}" title="{{ .L.T "theme.dark" }}" aria-label="{{ .L.T "theme.dark" }}">{{ icon "moon" }}<span class="sr-only">{{ .L.T "theme.dark" }}</span></button>
+  <button type="button" class="btn btn--icon" data-set-theme="system" aria-pressed="{{ if eq .Theme "" }}true{{ else }}false{{ end }}" title="{{ .L.T "theme.system" }}" aria-label="{{ .L.T "theme.system" }}">{{ icon "sun-moon" }}<span class="sr-only">{{ .L.T "theme.system" }}</span></button>
+</div>
+{{- end }}

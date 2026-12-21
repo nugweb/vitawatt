@@ -116,6 +116,7 @@
           {{- end }}
         </select>
         <p class="field__hint">{{ .L.T "settings.general.default_language_hint" }}</p>
+        <p class="field__hint">{{ .L.T "settings.general.personal_language_hint" }} <a href="/account#account-preferences-heading">{{ .L.T "settings.general.personal_language_link" }}</a></p>
       </div>
       {{ template "field" (dict "ID" "retention-days" "Label" (.L.T "settings.general.retention_days") "Hint" (.L.T "settings.general.retention_days_hint") "Type" "text" "Value" .Data.RetentionDays) }}
       {{ template "field" (dict "ID" "backup-keep" "Label" (.L.T "settings.general.backup_keep") "Hint" (.L.T "settings.general.backup_keep_hint") "Type" "text" "Value" .Data.BackupKeep) }}

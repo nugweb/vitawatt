@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/nugweb/vitawatt/internal/auth"
 	"github.com/nugweb/vitawatt/internal/chart"
 	"github.com/nugweb/vitawatt/internal/i18n"
 	"github.com/nugweb/vitawatt/internal/store"
@@ -27,17 +28,36 @@ type Banner struct {
 	Text string // already translated
 }
 
+// PageUser is the small identity block shown in the account menu.
+type PageUser struct {
+	DisplayName string
+	RoleLabel   string
+}
+
 // Page is everything the layout needs to render one page.
 type Page struct {
 	Title   string // already translated
 	L       i18n.Localizer
 	Theme   string // "light", "dark" or "" for the system setting
 	Nav     Nav
+	User    *PageUser // set on signed-in pages; nil on login, setup and reset
 	Current string
 	Banners []Banner
 	CSRF    string
 	Scripts []string
 	Data    any
+}
+
+func newPageUser(l i18n.Localizer, u auth.User) *PageUser {
+	name := u.DisplayName
+	if name == "" {
+		name = u.Username
+	}
+	roleKey := "auth.account.role_viewer"
+	if u.IsAdmin() {
+		roleKey = "auth.account.role_admin"
+	}
+	return &PageUser{DisplayName: name, RoleLabel: l.T(roleKey)}
 }
 
 // Renderer renders pages from embedded templates.
@@ -204,6 +224,9 @@ func (r *Renderer) NewPage(req *http.Request, loc *time.Location, titleKey strin
 		theme = q
 	}
 	p := &Page{L: l, Theme: theme, CSRF: middleware.Token(req)}
+	if id := currentRouteIdentity(req); id.ok && id.user.ID > 0 {
+		p.User = newPageUser(l, id.user)
+	}
 	if titleKey != "" {
 		p.Title = l.T(titleKey)
 	}

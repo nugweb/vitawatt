@@ -104,6 +104,7 @@ func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, user auth.User
 	}
 	r = withPagePrefs(r, user.Language, user.Timezone)
 	p := w.r.NewPage(r, w.opts.Location, "home.title")
+	p.User = newPageUser(p.L, user)
 	p.Current = "home"
 	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	p.Scripts = []string{"js/home.js"}

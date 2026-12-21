@@ -73,6 +73,9 @@ func (w *Web) renderError(wr http.ResponseWriter, r *http.Request, user auth.Use
 		data["User"] = user
 	}
 	p := w.pageFor(r, "error.title", data)
+	if user.ID > 0 {
+		p.User = newPageUser(p.L, user)
+	}
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}
