@@ -157,6 +157,7 @@ func (w *Web) registerAuthRoutes(rt *Router) error {
 		})},
 		{"GET /history", PolicyLogin, w.authed(w.handleHistory)},
 		{"GET /battery", PolicyLogin, w.authed(w.handleBattery)},
+		{"GET /events", PolicyLogin, w.authed(w.handleEvents)},
 		{"GET /export", PolicyLogin, w.authed(w.handleExport)},
 		{"GET /export/download", PolicyLogin, w.authed(w.handleExportDownload)},
 		{"GET /account", PolicyLogin, w.authed(w.handleAccount)},

@@ -5,7 +5,6 @@
   "meta.time": "15.04",
   "meta.date": "{day} {month} {year}",
   "meta.datetime": "{date}, {time}",
-
   "a11y.skip_to_content": "Lewati ke konten",
   "a11y.main_navigation": "Navigasi utama",
   "theme.label": "Tema warna",
@@ -20,7 +19,6 @@
   "banner.stale": "Data sudah {age} tidak diperbarui. Perangkat mungkin berhenti mengirim.",
   "banner.disconnected": "{device} tidak terhubung.",
   "banner.insecure": "Halaman ini tidak memakai HTTPS. Jangan buka VitaWatt ke internet dengan cara ini.",
-
   "date.month.1": "Jan",
   "date.month.2": "Feb",
   "date.month.3": "Mar",
@@ -33,13 +31,17 @@
   "date.month.10": "Okt",
   "date.month.11": "Nov",
   "date.month.12": "Des",
-
-  "duration.days": { "other": "{count} hari" },
-  "duration.hours": { "other": "{count} jam" },
-  "duration.minutes": { "other": "{count} menit" },
+  "duration.days": {
+    "other": "{count} hari"
+  },
+  "duration.hours": {
+    "other": "{count} jam"
+  },
+  "duration.minutes": {
+    "other": "{count} menit"
+  },
   "duration.less_than_minute": "kurang dari semenit",
   "duration.join": "{first} {second}",
-
   "glossary.whats_this": "Apa artinya?",
   "glossary.term.volt.name": "Volt (V)",
   "glossary.term.volt.meaning": "\"Tekanan\" listrik, seperti tekanan air di dalam pipa. Tegangan baterai naik saat penuh dan turun saat kosong.",
@@ -57,7 +59,6 @@
   "glossary.term.soh.meaning": "100% berarti baterai masih sanggup menyimpan sebanyak saat masih baru.",
   "glossary.term.cell_delta.name": "Selisih sel",
   "glossary.term.cell_delta.meaning": "Beda tegangan antara sel baterai tertinggi dan terendah. Selisih kecil berarti sel-selnya seimbang.",
-
   "auth.setup.title": "Siapkan VitaWatt",
   "auth.setup.heading": "Buat akun admin pertama",
   "auth.setup.intro": "Belum ada akun. Gunakan token setup sekali pakai yang tercetak di log server, lalu pilih bahasa dan zona waktu untuk instance ini.",
@@ -176,7 +177,10 @@
   "nav.learn": "Belajar",
   "nav.account": "Akun saya",
   "home.title": "Beranda",
-  "home.updated_seconds": { "one": "Diperbarui 1 detik lalu", "other": "Diperbarui {count} detik lalu" },
+  "home.updated_seconds": {
+    "one": "Diperbarui 1 detik lalu",
+    "other": "Diperbarui {count} detik lalu"
+  },
   "home.updated_duration": "Diperbarui {age} lalu",
   "home.updated_none": "Belum ada pembaruan",
   "home.reconnecting": "Koneksi terputus. Menyambung ulang...",
@@ -333,5 +337,43 @@
   "error.title": "Terjadi kesalahan",
   "error.forbidden": "Anda tidak punya izin untuk melakukan itu.",
   "error.bad_request": "Permintaan tidak valid. Periksa formulir lalu coba lagi.",
-  "error.internal": "Terjadi kesalahan internal. Detailnya sudah dicatat di log server."
+  "error.internal": "Terjadi kesalahan internal. Detailnya sudah dicatat di log server.",
+  "nav.events": "Kejadian",
+  "events.title": "Kejadian",
+  "events.heading": "Kejadian",
+  "events.intro": "Apa yang terjadi pada sistem ini, dikelompokkan per episode. Kondisi yang masih berlangsung ditandai.",
+  "events.filter.range_label": "Filter kejadian",
+  "events.filter.from": "Dari",
+  "events.filter.to": "Sampai",
+  "events.filter.level": "Tingkat",
+  "events.filter.all": "Semua tingkat",
+  "events.filter.submit": "Saring",
+  "events.error.bad_date": "Gunakan format tanggal YYYY-MM-DD.",
+  "events.level.info": "Info",
+  "events.level.warning": "Peringatan",
+  "events.level.danger": "Bahaya",
+  "events.list_heading": "Log kejadian",
+  "events.table.time": "Waktu",
+  "events.table.level": "Tingkat",
+  "events.table.event": "Kejadian",
+  "events.table.details": "Nilai teknis",
+  "events.ongoing": "Berlangsung",
+  "events.empty_title": "Belum ada kejadian",
+  "events.empty_body": "Belum ada yang tercatat pada periode ini.",
+  "events.sensor.inverter": "inverter",
+  "events.sensor.bms": "baterai",
+  "events.code.grid_outage": "PLN padam pukul {time}. Rumah memakai baterai.",
+  "events.code.grid_restored": "PLN kembali pukul {time} (padam {duration}).",
+  "events.code.battery_low": "Baterai tinggal {soc}. Kurangi pemakaian alat besar.",
+  "events.code.battery_critical": "Tegangan baterai {voltage}, dekat batas mati. Listrik bisa padam sebentar lagi.",
+  "events.code.battery_full": "Baterai penuh pukul {time}.",
+  "events.code.inverter_fault": "Inverter melaporkan gangguan (kode {fault_code}).",
+  "events.code.inverter_warning": "Inverter melaporkan peringatan.",
+  "events.code.bms_protection": "BMS melaporkan alarm proteksi.",
+  "events.code.cell_imbalance": "Satu sel baterai berbeda {delta_v} dari yang lain.",
+  "events.code.high_temp": "Suhu {temperature} pada {sensor}. Pastikan ventilasi tidak tertutup.",
+  "events.code.device_disconnected": "Data {device} tidak masuk sejak {since}.",
+  "events.code.device_connected": "Data {device} kembali masuk pukul {time} (terputus {duration}).",
+  "events.code.setting_changed": "Setelan {setting} diubah dari {old} ke {new} oleh {user}.",
+  "events.code.security": "Kejadian keamanan: {action} untuk {username} dari {ip}."
 }

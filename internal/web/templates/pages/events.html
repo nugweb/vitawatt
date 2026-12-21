@@ -1,0 +1,70 @@
+{{ define "content" -}}
+<section class="section stack">
+  <div class="page-head">
+    <h1>{{ .L.T "events.heading" }}</h1>
+    <p class="page-head__lead">{{ .L.T "events.intro" }}</p>
+  </div>
+
+  <form class="card stack" method="get" action="/events" aria-label="{{ .L.T "events.filter.range_label" }}">
+    <div class="grid grid--3">
+      <div class="field">
+        <label class="field__label" for="events-from">{{ .L.T "events.filter.from" }}</label>
+        <input class="input" id="events-from" name="from" type="date" value="{{ .Data.From }}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="events-to">{{ .L.T "events.filter.to" }}</label>
+        <input class="input" id="events-to" name="to" type="date" value="{{ .Data.To }}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="events-level">{{ .L.T "events.filter.level" }}</label>
+        <select class="select" id="events-level" name="level">
+          {{- range .Data.Levels }}
+          <option value="{{ .Value }}"{{ if eq .Value $.Data.Level }} selected{{ end }}>{{ .Label }}</option>
+          {{- end }}
+        </select>
+      </div>
+    </div>
+    <div>
+      <button class="btn btn--primary" type="submit">{{ .L.T "events.filter.submit" }}</button>
+    </div>
+    {{- if .Data.Error }}
+    <p class="field__error" role="alert">{{ icon "circle-x" }}<span>{{ .Data.Error }}</span></p>
+    {{- end }}
+  </form>
+
+  {{- if not .Data.Rows }}
+  {{ template "state" (dict "Kind" "empty" "Icon" "list" "Title" (.L.T "events.empty_title") "Body" (.L.T "events.empty_body")) }}
+  {{- else }}
+  <section class="card stack" aria-labelledby="events-list-heading">
+    <h2 id="events-list-heading">{{ .L.T "events.list_heading" }}</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ .L.T "events.table.time" }}</th>
+            <th scope="col">{{ .L.T "events.table.level" }}</th>
+            <th scope="col">{{ .L.T "events.table.event" }}</th>
+            <th scope="col">{{ .L.T "events.table.details" }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .Data.Rows }}
+          <tr>
+            <td>{{ .Time }}</td>
+            <td>
+              {{ template "pill" (dict "Level" .PillLevel "Icon" .Icon "Text" .LevelLabel) }}
+              {{- if .Ongoing }}
+              {{ template "pill" (dict "Level" "info" "Icon" "activity" "Text" .OngoingLabel) }}
+              {{- end }}
+            </td>
+            <td>{{ .Sentence }}</td>
+            <td class="num">{{ .Technical }}</td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {{- end }}
+</section>
+{{- end }}

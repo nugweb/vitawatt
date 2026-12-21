@@ -5,7 +5,6 @@
   "meta.time": "3:04 PM",
   "meta.date": "{month} {day}, {year}",
   "meta.datetime": "{date}, {time}",
-
   "a11y.skip_to_content": "Skip to content",
   "a11y.main_navigation": "Main navigation",
   "theme.label": "Color theme",
@@ -20,7 +19,6 @@
   "banner.stale": "The data is {age} old. The device may have stopped sending.",
   "banner.disconnected": "{device} is not connected.",
   "banner.insecure": "This page is not using HTTPS. Do not expose VitaWatt to the internet this way.",
-
   "date.month.1": "Jan",
   "date.month.2": "Feb",
   "date.month.3": "Mar",
@@ -33,13 +31,20 @@
   "date.month.10": "Oct",
   "date.month.11": "Nov",
   "date.month.12": "Dec",
-
-  "duration.days": { "one": "{count} day", "other": "{count} days" },
-  "duration.hours": { "one": "{count} hour", "other": "{count} hours" },
-  "duration.minutes": { "one": "{count} minute", "other": "{count} minutes" },
+  "duration.days": {
+    "one": "{count} day",
+    "other": "{count} days"
+  },
+  "duration.hours": {
+    "one": "{count} hour",
+    "other": "{count} hours"
+  },
+  "duration.minutes": {
+    "one": "{count} minute",
+    "other": "{count} minutes"
+  },
   "duration.less_than_minute": "less than a minute",
   "duration.join": "{first} {second}",
-
   "glossary.whats_this": "What does this mean?",
   "glossary.term.volt.name": "Volt (V)",
   "glossary.term.volt.meaning": "The electrical \"pressure\", like water pressure in a pipe. A battery's voltage rises as it fills up and drops as it empties.",
@@ -57,7 +62,6 @@
   "glossary.term.soh.meaning": "How healthy the battery is. 100% means it can still hold as much as when it was new.",
   "glossary.term.cell_delta.name": "Cell difference",
   "glossary.term.cell_delta.meaning": "The voltage gap between the highest and the lowest battery cell. A small gap means the cells are balanced.",
-
   "auth.setup.title": "Set up VitaWatt",
   "auth.setup.heading": "Create the first admin account",
   "auth.setup.intro": "No account exists yet. Use the one-time setup token printed in the server log, then choose the language and time zone for this instance.",
@@ -176,7 +180,10 @@
   "nav.learn": "Learn",
   "nav.account": "My account",
   "home.title": "Home",
-  "home.updated_seconds": { "one": "Updated 1 second ago", "other": "Updated {count} seconds ago" },
+  "home.updated_seconds": {
+    "one": "Updated 1 second ago",
+    "other": "Updated {count} seconds ago"
+  },
   "home.updated_duration": "Updated {age} ago",
   "home.updated_none": "No update yet",
   "home.reconnecting": "Connection lost. Reconnecting...",
@@ -333,5 +340,43 @@
   "error.title": "Something went wrong",
   "error.forbidden": "You do not have permission to do that.",
   "error.bad_request": "The request was not valid. Check the form and try again.",
-  "error.internal": "An internal error occurred. The details were written to the server log."
+  "error.internal": "An internal error occurred. The details were written to the server log.",
+  "nav.events": "Events",
+  "events.title": "Events",
+  "events.heading": "Events",
+  "events.intro": "What happened on this system, grouped into episodes. Ongoing conditions are marked.",
+  "events.filter.range_label": "Event filters",
+  "events.filter.from": "From",
+  "events.filter.to": "To",
+  "events.filter.level": "Level",
+  "events.filter.all": "All levels",
+  "events.filter.submit": "Filter",
+  "events.error.bad_date": "Use the YYYY-MM-DD date format.",
+  "events.level.info": "Info",
+  "events.level.warning": "Warning",
+  "events.level.danger": "Danger",
+  "events.list_heading": "Event log",
+  "events.table.time": "Time",
+  "events.table.level": "Level",
+  "events.table.event": "Event",
+  "events.table.details": "Technical values",
+  "events.ongoing": "Ongoing",
+  "events.empty_title": "No events",
+  "events.empty_body": "Nothing has been recorded in this period.",
+  "events.sensor.inverter": "the inverter",
+  "events.sensor.bms": "the battery",
+  "events.code.grid_outage": "The grid went out at {time}. The house is running on battery.",
+  "events.code.grid_restored": "The grid came back at {time} (out for {duration}).",
+  "events.code.battery_low": "Battery is at {soc}. Reduce use of large appliances.",
+  "events.code.battery_critical": "Battery voltage is {voltage}, close to the inverter's cutoff. Power may drop out soon.",
+  "events.code.battery_full": "Battery full at {time}.",
+  "events.code.inverter_fault": "The inverter reported a fault (code {fault_code}).",
+  "events.code.inverter_warning": "The inverter reported a warning.",
+  "events.code.bms_protection": "The BMS reported a protection alarm.",
+  "events.code.cell_imbalance": "One battery cell differs by {delta_v} from the others.",
+  "events.code.high_temp": "Temperature is {temperature} on {sensor}. Make sure ventilation is not blocked.",
+  "events.code.device_disconnected": "Data from {device} has not arrived since {since}.",
+  "events.code.device_connected": "Data from {device} is back at {time} (offline for {duration}).",
+  "events.code.setting_changed": "Setting {setting} changed from {old} to {new} by {user}.",
+  "events.code.security": "Security notice: {action} for {username} from {ip}."
 }

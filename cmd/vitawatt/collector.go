@@ -9,6 +9,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/config"
 	"github.com/OWNER/vitawatt/internal/driver"
 	"github.com/OWNER/vitawatt/internal/driver/simulator"
+	"github.com/OWNER/vitawatt/internal/events"
 	"github.com/OWNER/vitawatt/internal/history"
 	"github.com/OWNER/vitawatt/internal/status"
 	"github.com/OWNER/vitawatt/internal/store"
@@ -34,15 +35,24 @@ func startDemoCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 	if err != nil {
 		return nil, nil, err
 	}
+	engine := events.NewEngine(db, events.Options{Log: log})
 	collectCtx, cancel := context.WithCancel(ctx)
 	sub := sup.Readings().Subscribe(64)
+	eventReadings := sup.Readings().Subscribe(64)
+	eventStatuses := sup.Statuses().Subscribe(16)
 	sup.Start(collectCtx)
 	var wg sync.WaitGroup
-	wg.Add(1)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		if err := writer.Run(collectCtx, sub); err != nil && collectCtx.Err() == nil {
 			log.Error("demo history writer stopped", "err", err)
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if err := engine.Run(collectCtx, eventReadings, eventStatuses); err != nil && collectCtx.Err() == nil {
+			log.Error("demo event engine stopped", "err", err)
 		}
 	}()
 	src := status.NewLiveSource(sup, db, driver.OriginSimulator, true, cfg.Location, 5*time.Second, nil)
@@ -51,6 +61,8 @@ func startDemoCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 		sup.Wait()
 		wg.Wait()
 		sub.Cancel()
+		eventReadings.Cancel()
+		eventStatuses.Cancel()
 		if err := writer.Close(context.Background()); err != nil {
 			log.Error("close demo history writer", "err", err)
 		}

@@ -4,3 +4,6 @@ date.month.
 glossary.term.
 export.col.
 history.range.
+events.code.
+events.sensor.
+events.level.
