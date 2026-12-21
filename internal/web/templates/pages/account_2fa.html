@@ -22,6 +22,7 @@
     <p>{{ .L.T "auth.twofa.enabled" }}</p>
     <p>{{ .L.T "auth.twofa.remaining" "count" .Data.RecoveryRemaining }}</p>
     <form method="post" action="/account/2fa/disable" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       <h2>{{ .L.T "auth.twofa.disable_heading" }}</h2>
       {{ template "field" (dict "ID" "code" "Label" (.L.T "auth.twofa.code") "Type" "text") }}
       <button class="btn btn--danger" type="submit">{{ .L.T "auth.twofa.disable" }}</button>
@@ -33,6 +34,7 @@
     <p><strong>{{ .L.T "auth.twofa.secret" }}:</strong> <code class="num">{{ .Data.Secret }}</code></p>
     <p><strong>{{ .L.T "auth.twofa.uri" }}:</strong> <code>{{ .Data.URI }}</code></p>
     <form method="post" action="/account/2fa" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       {{ template "field" (dict "ID" "code" "Label" (.L.T "auth.twofa.code") "Type" "text") }}
       <button class="btn btn--primary" type="submit">{{ .L.T "auth.twofa.enable" }}</button>
     </form>

@@ -361,8 +361,9 @@ func CookieName(https bool) string {
 	return sessionCookieHTTP
 }
 
-// RequestHTTPS reports whether the request itself arrived over TLS. Task 7
-// extends this with trusted-proxy handling.
+// RequestHTTPS reports whether the effective request scheme is HTTPS. The
+// proxy middleware sets r.TLS from a trusted X-Forwarded-Proto only when the
+// immediate peer is a configured trusted proxy.
 func RequestHTTPS(r *http.Request) bool { return r != nil && r.TLS != nil }
 
 // NewSessionCookie builds the session cookie with the right name and flags.

@@ -5,6 +5,23 @@
 
   var YEAR = 60 * 60 * 24 * 365;
 
+  function csrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") || "" : "";
+  }
+
+  // Fetch helper: sends the same token used by form hidden fields.
+  window.vwFetch = function (url, options) {
+    var opts = Object.assign({ credentials: "same-origin" }, options || {});
+    var method = (opts.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+      var headers = new Headers(opts.headers || {});
+      if (!headers.has("X-CSRF-Token")) headers.set("X-CSRF-Token", csrfToken());
+      opts.headers = headers;
+    }
+    return fetch(url, opts);
+  };
+
   function setCookie(name, value) {
     document.cookie =
       name + "=" + encodeURIComponent(value) + "; Path=/; Max-Age=" + YEAR + "; SameSite=Lax" +

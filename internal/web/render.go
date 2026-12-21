@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/i18n"
+	"github.com/OWNER/vitawatt/internal/web/middleware"
 )
 
 //go:embed templates
@@ -39,6 +40,7 @@ type Page struct {
 	Nav     []NavItem
 	Current string
 	Banners []Banner
+	CSRF    string
 	Data    any
 }
 
@@ -166,7 +168,7 @@ func (r *Renderer) NewPage(req *http.Request, loc *time.Location, titleKey strin
 	if q := req.URL.Query().Get("theme"); r.AllowQueryOverrides && (q == "light" || q == "dark") {
 		theme = q
 	}
-	p := &Page{L: l, Theme: theme}
+	p := &Page{L: l, Theme: theme, CSRF: middleware.Token(req)}
 	if titleKey != "" {
 		p.Title = l.T(titleKey)
 	}

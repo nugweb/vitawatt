@@ -11,12 +11,13 @@ import (
 	"github.com/OWNER/vitawatt/internal/auth"
 )
 
-// ClientIP returns the remote address without its port. Task 7 extends this
-// with trusted-proxy resolution.
+// ClientIP returns the effective client address without its port. The proxy
+// middleware has already replaced RemoteAddr with the resolved client IP when
+// the request came through a trusted proxy.
 func ClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		return strings.Trim(strings.TrimSpace(r.RemoteAddr), "[]")
 	}
 	return host
 }
@@ -40,36 +41,6 @@ func (w *Web) currentUser(r *http.Request) (auth.User, auth.Session, error) {
 		return auth.User{}, auth.Session{}, auth.ErrInvalidSession
 	}
 	return w.auth.ValidateSession(r.Context(), token, w.auth.Now())
-}
-
-func (w *Web) loginRequired(next authedHandler) http.HandlerFunc {
-	return func(wr http.ResponseWriter, r *http.Request) {
-		user, sess, err := w.currentUser(r)
-		if err != nil {
-			http.Redirect(wr, r, "/login?next="+r.URL.Path, http.StatusFound) //nolint:gosec // fixed local login path
-			return
-		}
-		path := r.URL.Path
-		if user.MustChangePassword && path != "/account/password" && path != "/logout" {
-			http.Redirect(wr, r, "/account/password", http.StatusFound)
-			return
-		}
-		if sess.Limited && path != "/account/2fa" && path != "/logout" {
-			http.Redirect(wr, r, "/account/2fa", http.StatusFound)
-			return
-		}
-		next(wr, r, user, sess)
-	}
-}
-
-func (w *Web) adminRequired(next authedHandler) http.HandlerFunc {
-	return w.loginRequired(func(wr http.ResponseWriter, r *http.Request, user auth.User, sess auth.Session) {
-		if !user.IsAdmin() {
-			w.renderError(wr, r, user, http.StatusForbidden, "error.forbidden")
-			return
-		}
-		next(wr, r, user, sess)
-	})
 }
 
 func (w *Web) pageFor(r *http.Request, titleKey string, data map[string]any) *Page {
@@ -164,31 +135,52 @@ func parseFormID(r *http.Request, field string) (int64, bool) {
 	return id, err == nil && id > 0
 }
 
-func (w *Web) registerAuthRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /{$}", w.handleIndex)
-	mux.HandleFunc("GET /setup", w.handleSetupGet)
-	mux.HandleFunc("POST /setup", w.handleSetupPost)
-	mux.HandleFunc("GET /login", w.handleLoginGet)
-	mux.HandleFunc("POST /login", w.handleLoginPost)
-	mux.HandleFunc("POST /logout", w.handleLogout)
-	mux.HandleFunc("GET /reset", w.handleResetGet)
-	mux.HandleFunc("POST /reset", w.handleResetPost)
+func (w *Web) registerAuthRoutes(rt *Router) error {
+	routes := []struct {
+		pattern string
+		policy  Policy
+		handler http.Handler
+	}{
+		{"GET /{$}", PolicyPublic, http.HandlerFunc(w.handleIndex)},
+		{"GET /setup", PolicyPublic, http.HandlerFunc(w.handleSetupGet)},
+		{"POST /setup", PolicyPublic, http.HandlerFunc(w.handleSetupPost)},
+		{"GET /login", PolicyPublic, http.HandlerFunc(w.handleLoginGet)},
+		{"POST /login", PolicyPublic, http.HandlerFunc(w.handleLoginPost)},
+		{"POST /logout", PolicyLogin, http.HandlerFunc(w.handleLogout)},
+		{"GET /reset", PolicyPublic, http.HandlerFunc(w.handleResetGet)},
+		{"POST /reset", PolicyPublic, http.HandlerFunc(w.handleResetPost)},
+		{"GET /account", PolicyLogin, w.authed(w.handleAccount)},
+		{"GET /account/password", PolicyLogin, w.authed(w.handlePasswordGet)},
+		{"POST /account/password", PolicyLogin, w.authed(w.handlePasswordPost)},
+		{"GET /account/2fa", PolicyLogin, w.authed(w.handle2FAGet)},
+		{"POST /account/2fa", PolicyLogin, w.authed(w.handle2FAPost)},
+		{"POST /account/2fa/disable", PolicyLogin, w.authed(w.handle2FADisable)},
+		{"POST /account/sessions/revoke", PolicyLogin, w.authed(w.handleSessionRevoke)},
+		{"GET /admin/users", PolicyAdmin, w.authed(w.handleAdminUsers)},
+		{"POST /admin/users", PolicyAdmin, w.authed(w.handleAdminCreateUser)},
+		{"POST /admin/users/role", PolicyAdmin, w.authed(w.handleAdminRole)},
+		{"POST /admin/users/status", PolicyAdmin, w.authed(w.handleAdminStatus)},
+		{"POST /admin/users/delete", PolicyAdmin, w.authed(w.handleAdminDelete)},
+		{"POST /admin/users/reset-password", PolicyAdmin, w.authed(w.handleAdminResetPassword)},
+		{"POST /admin/settings/require-2fa", PolicyAdmin, w.authed(w.handleAdminRequire2FA)},
+	}
+	for _, route := range routes {
+		if err := rt.Handle(route.pattern, route.policy, route.handler); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
-	mux.HandleFunc("GET /account", w.loginRequired(w.handleAccount))
-	mux.HandleFunc("GET /account/password", w.loginRequired(w.handlePasswordGet))
-	mux.HandleFunc("POST /account/password", w.loginRequired(w.handlePasswordPost))
-	mux.HandleFunc("GET /account/2fa", w.loginRequired(w.handle2FAGet))
-	mux.HandleFunc("POST /account/2fa", w.loginRequired(w.handle2FAPost))
-	mux.HandleFunc("POST /account/2fa/disable", w.loginRequired(w.handle2FADisable))
-	mux.HandleFunc("POST /account/sessions/revoke", w.loginRequired(w.handleSessionRevoke))
-
-	mux.HandleFunc("GET /admin/users", w.adminRequired(w.handleAdminUsers))
-	mux.HandleFunc("POST /admin/users", w.adminRequired(w.handleAdminCreateUser))
-	mux.HandleFunc("POST /admin/users/role", w.adminRequired(w.handleAdminRole))
-	mux.HandleFunc("POST /admin/users/status", w.adminRequired(w.handleAdminStatus))
-	mux.HandleFunc("POST /admin/users/delete", w.adminRequired(w.handleAdminDelete))
-	mux.HandleFunc("POST /admin/users/reset-password", w.adminRequired(w.handleAdminResetPassword))
-	mux.HandleFunc("POST /admin/settings/require-2fa", w.adminRequired(w.handleAdminRequire2FA))
+func (w *Web) authed(fn authedHandler) http.Handler {
+	return http.HandlerFunc(func(wr http.ResponseWriter, r *http.Request) {
+		id := currentRouteIdentity(r)
+		if !id.ok {
+			w.renderError(wr, r, auth.User{}, http.StatusUnauthorized, "error.forbidden")
+			return
+		}
+		fn(wr, r, id.user, id.sess)
+	})
 }
 
 func (w *Web) handleIndex(wr http.ResponseWriter, r *http.Request) {

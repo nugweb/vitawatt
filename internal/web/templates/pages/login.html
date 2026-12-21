@@ -11,6 +11,7 @@
   <div class="banner banner--danger" role="alert">{{ icon "circle-x" }}<p>{{ .L.T .Data.ErrorKey }}</p></div>
   {{- end }}
   <form method="post" action="/login" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
     <input type="hidden" name="next" value="{{ .Data.Next }}">
     {{ template "field" (dict "ID" "username" "Label" (.L.T "auth.login.username") "Type" "text") }}
     {{ template "field" (dict "ID" "password" "Label" (.L.T "auth.login.password") "Type" "password") }}

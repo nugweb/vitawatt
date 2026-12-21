@@ -16,13 +16,18 @@ import (
 	"github.com/OWNER/vitawatt/internal/i18n"
 )
 
-func newTestHandler(t *testing.T, dev bool) http.Handler {
+func newTestRouter(t *testing.T, dev bool) *Router {
 	t.Helper()
-	mux := http.NewServeMux()
-	if _, err := Register(mux, Options{Dev: dev, Location: time.UTC, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}); err != nil {
+	rt, err := NewRouter(Options{Dev: dev, Location: time.UTC, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
 		t.Fatal(err)
 	}
-	return mux
+	return rt
+}
+
+func newTestHandler(t *testing.T, dev bool) http.Handler {
+	t.Helper()
+	return newTestRouter(t, dev)
 }
 
 func get(t *testing.T, h http.Handler, target string, cookies ...*http.Cookie) *httptest.ResponseRecorder {

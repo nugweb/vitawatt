@@ -8,8 +8,8 @@ import (
 	"github.com/OWNER/vitawatt/internal/store"
 )
 
-// Audit entries record security-relevant events. Task 7 feeds the resolved
-// client IP here; task 6 stores the raw remote address.
+// Audit entries record security-relevant events with the effective client IP
+// after trusted-proxy resolution.
 const (
 	EventSetupCompleted    = "auth.setup_completed"
 	EventLoginSuccess      = "auth.login_success"

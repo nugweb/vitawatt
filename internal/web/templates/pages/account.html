@@ -18,6 +18,7 @@
       {{- if .Data.User.IsAdmin }}<a class="btn" href="/admin/users">{{ .L.T "auth.admin_users.title" }}</a>{{ end }}
     </div>
     <form method="post" action="/logout">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       <button class="btn btn--danger" type="submit">{{ icon "log-out" }}<span>{{ .L.T "auth.account.logout" }}</span></button>
     </form>
   </div>
@@ -39,6 +40,7 @@
             <td>{{ $.L.DateTime .CreatedAt }}</td>
             <td>
               <form method="post" action="/account/sessions/revoke">
+                <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
                 <input type="hidden" name="session_id" value="{{ .ID }}">
                 <button class="btn" type="submit">{{ $.L.T "auth.account.revoke" }}</button>
               </form>

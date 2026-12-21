@@ -17,18 +17,25 @@ import (
 	"github.com/OWNER/vitawatt/internal/auth"
 	"github.com/OWNER/vitawatt/internal/clock"
 	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/OWNER/vitawatt/internal/web/middleware"
 )
 
 type webHarness struct {
-	t   *testing.T
-	h   http.Handler
-	svc *auth.Service
-	db  *store.DB
-	dir string
-	clk clock.Clock
+	t      *testing.T
+	h      http.Handler
+	router *Router
+	svc    *auth.Service
+	db     *store.DB
+	dir    string
+	clk    clock.Clock
 }
 
 func newAuthHarness(t *testing.T, opt auth.Options) *webHarness {
+	t.Helper()
+	return newAuthHarnessWithWeb(t, opt, nil)
+}
+
+func newAuthHarnessWithWeb(t *testing.T, opt auth.Options, configure func(*Options)) *webHarness {
 	t.Helper()
 	dir := t.TempDir()
 	db, err := store.Open(store.Path(dir, false))
@@ -43,15 +50,19 @@ func newAuthHarness(t *testing.T, opt auth.Options) *webHarness {
 		opt.Sleep = func(context.Context, time.Duration) bool { return true }
 	}
 	svc := auth.NewService(db, opt)
-	mux := http.NewServeMux()
-	if _, err := Register(mux, Options{
+	webOpts := Options{
 		Location: time.UTC,
 		Log:      slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)),
 		Auth:     svc,
-	}); err != nil {
+	}
+	if configure != nil {
+		configure(&webOpts)
+	}
+	rt, err := NewRouter(webOpts)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return &webHarness{t: t, h: mux, svc: svc, db: db, dir: dir, clk: opt.Clock}
+	return &webHarness{t: t, h: rt, router: rt, svc: svc, db: db, dir: dir, clk: opt.Clock}
 }
 
 func (h *webHarness) setupAdmin() auth.User {
@@ -75,6 +86,23 @@ func (h *webHarness) setupAdmin() auth.User {
 
 func (h *webHarness) request(method, target string, form url.Values, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	h.t.Helper()
+	if method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch || method == http.MethodDelete {
+		clone := url.Values{}
+		for k, v := range form {
+			clone[k] = append([]string(nil), v...)
+		}
+		if clone.Get("csrf_token") == "" {
+			token, extra := h.csrfCredential(method, target, cookies)
+			clone.Set("csrf_token", token)
+			cookies = append(append([]*http.Cookie(nil), cookies...), extra...)
+		}
+		form = clone
+	}
+	return h.rawRequest(method, target, form, cookies...)
+}
+
+func (h *webHarness) rawRequest(method, target string, form url.Values, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	h.t.Helper()
 	var body *strings.Reader
 	if form != nil {
 		body = strings.NewReader(form.Encode())
@@ -91,6 +119,27 @@ func (h *webHarness) request(method, target string, form url.Values, cookies ...
 	rec := httptest.NewRecorder()
 	h.h.ServeHTTP(rec, req)
 	return rec
+}
+
+func (h *webHarness) csrfCredential(method, target string, cookies []*http.Cookie) (string, []*http.Cookie) {
+	h.t.Helper()
+	for _, c := range cookies {
+		if c.Name == "vw_session" || c.Name == "__Host-vw_session" {
+			return middleware.CSRFTokenForSessionToken(c.Value), nil
+		}
+		if c.Name == middleware.CSRFCookieName {
+			return c.Value, nil
+		}
+	}
+	// Fetch the anonymous page so the server issues its double-submit cookie.
+	rec := h.rawRequest(http.MethodGet, target, nil, cookies...)
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == middleware.CSRFCookieName {
+			return c.Value, []*http.Cookie{c}
+		}
+	}
+	h.t.Fatalf("no CSRF credential issued for %s %s", method, target)
+	return "", nil
 }
 
 func (h *webHarness) loginCookie(username, password string) *http.Cookie {
@@ -324,7 +373,7 @@ func TestViewerIsForbiddenFromAdminHandlers(t *testing.T) {
 	for _, c := range checks {
 		rec := h.request(c.method, "http://example.test"+c.path, c.form, cookie)
 		if rec.Code != http.StatusForbidden {
-			t.Errorf("viewer %s %s = %d, want 403", c.method, c.path, rec.Code)
+			t.Errorf("viewer %s %s = %d (location %q), want 403", c.method, c.path, rec.Code, rec.Header().Get("Location"))
 		}
 		if strings.Contains(rec.Body.String(), "goroutine") || strings.Contains(rec.Body.String(), "/home/") {
 			t.Errorf("forbidden page leaked internals: %s", rec.Body.String())

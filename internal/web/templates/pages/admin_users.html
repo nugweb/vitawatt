@@ -9,6 +9,7 @@
   <section class="card stack">
     <h2>{{ .L.T "auth.admin_users.create_heading" }}</h2>
     <form method="post" action="/admin/users" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       {{ template "field" (dict "ID" "username" "Label" (.L.T "auth.admin_users.username") "Type" "text") }}
       {{ template "field" (dict "ID" "display_name" "Label" (.L.T "auth.admin_users.display_name") "Type" "text") }}
       <div class="field">
@@ -35,6 +36,7 @@
     <h2>{{ .L.T "auth.admin_users.require_2fa" }}</h2>
     <p>{{ if .Data.Require2FA }}{{ .L.T "auth.admin_users.require_2fa_on" }}{{ else }}{{ .L.T "auth.admin_users.require_2fa_off" }}{{ end }}</p>
     <form method="post" action="/admin/settings/require-2fa">
+      <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
       <input type="hidden" name="required" value="{{ if .Data.Require2FA }}false{{ else }}true{{ end }}">
       <button class="btn" type="submit">{{ .L.T "auth.admin_users.require_2fa_submit" }}</button>
     </form>
@@ -60,6 +62,7 @@
             </td>
             <td>
               <form method="post" action="/admin/users/role" class="cluster">
+                <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
                 <input type="hidden" name="user_id" value="{{ .ID }}">
                 <label class="sr-only" for="role-{{ .ID }}">{{ $.L.T "auth.admin_users.role" }}</label>
                 <select class="select" id="role-{{ .ID }}" name="role">
@@ -72,17 +75,20 @@
             <td>{{ if .Disabled }}{{ $.L.T "auth.admin_users.disabled" }}{{ else }}{{ $.L.T "auth.admin_users.active" }}{{ end }}</td>
             <td>
               <form method="post" action="/admin/users/status">
+                <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
                 <input type="hidden" name="user_id" value="{{ .ID }}">
                 <input type="hidden" name="disabled" value="{{ if .Disabled }}false{{ else }}true{{ end }}">
                 <button class="btn" type="submit">{{ if .Disabled }}{{ $.L.T "auth.admin_users.enable" }}{{ else }}{{ $.L.T "auth.admin_users.disable" }}{{ end }}</button>
               </form>
               <form method="post" action="/admin/users/reset-password" class="cluster">
+                <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
                 <input type="hidden" name="user_id" value="{{ .ID }}">
                 <label class="sr-only" for="reset-{{ .ID }}">{{ $.L.T "auth.admin_users.reset_submit" }}</label>
                 <input class="input" id="reset-{{ .ID }}" name="password" type="password" placeholder="{{ $.L.T "auth.admin_users.reset_password" }}">
                 <button class="btn" type="submit">{{ $.L.T "auth.admin_users.reset_submit" }}</button>
               </form>
               <form method="post" action="/admin/users/delete">
+                <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
                 <input type="hidden" name="user_id" value="{{ .ID }}">
                 <button class="btn btn--danger" type="submit">{{ icon "trash-2" }}<span>{{ $.L.T "auth.admin_users.delete" }}</span></button>
               </form>

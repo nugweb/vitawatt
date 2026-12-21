@@ -1,13 +1,11 @@
 package web
 
 import (
-	"fmt"
 	"log/slog"
-	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/OWNER/vitawatt/internal/auth"
-	"github.com/OWNER/vitawatt/internal/i18n"
 )
 
 // Options configures the web layer.
@@ -18,6 +16,9 @@ type Options struct {
 	Log      *slog.Logger
 	// Auth enables the authentication pages and routes when non-nil.
 	Auth *auth.Service
+	// TrustedProxies are the reverse proxy CIDRs whose forwarded headers are
+	// trusted. Empty means all forwarded headers are ignored.
+	TrustedProxies []netip.Prefix
 }
 
 // Web holds what handlers share.
@@ -26,39 +27,7 @@ type Web struct {
 	assets *Assets
 	r      *Renderer
 	auth   *auth.Service
-}
-
-// Register adds the web layer's routes to mux.
-func Register(mux *http.ServeMux, opts Options) (*Web, error) {
-	if opts.Log == nil {
-		opts.Log = slog.Default()
-	}
-	if opts.Location == nil {
-		opts.Location = time.UTC
-	}
-	assets, err := NewAssets()
-	if err != nil {
-		return nil, err
-	}
-	bundle, err := i18n.Default()
-	if err != nil {
-		return nil, fmt.Errorf("load translations: %w", err)
-	}
-	r, err := NewRenderer(assets, bundle, opts.Log)
-	if err != nil {
-		return nil, err
-	}
-	r.AllowQueryOverrides = opts.Dev
-	w := &Web{opts: opts, assets: assets, r: r, auth: opts.Auth}
-
-	mux.Handle("GET /static/", assets.Handler())
-	if opts.Dev {
-		mux.HandleFunc("GET /_styleguide", w.styleguide)
-	}
-	if opts.Auth != nil {
-		w.registerAuthRoutes(mux)
-	}
-	return w, nil
+	router *Router
 }
 
 // Renderer exposes the page renderer to other handlers.

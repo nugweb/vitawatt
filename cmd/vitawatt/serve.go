@@ -70,8 +70,14 @@ func setupBaseURL(listen string) string {
 }
 
 func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.Handler, error) {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+	webRouter, err := web.NewRouter(web.Options{
+		Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc,
+		TrustedProxies: cfg.TrustedProxies,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("set up web layer: %w", err)
+	}
+	healthz := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(struct {
@@ -79,10 +85,10 @@ func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.H
 			version.Info
 		}{Status: "ok", Info: version.Get()})
 	})
-	if _, err := web.Register(mux, web.Options{Dev: cfg.Dev, Location: cfg.Location, Log: log, Auth: authSvc}); err != nil {
-		return nil, fmt.Errorf("set up web layer: %w", err)
+	if err := webRouter.Handle("GET /healthz", web.PolicyPublic, healthz); err != nil {
+		return nil, err
 	}
-	return mux, nil
+	return webRouter, nil
 }
 
 func newLogger(cfg *config.Config, w io.Writer) *slog.Logger {
