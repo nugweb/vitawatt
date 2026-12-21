@@ -16,6 +16,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/config"
 	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/driver/antble"
+	"github.com/OWNER/vitawatt/internal/probe"
 	"github.com/OWNER/vitawatt/internal/server"
 	"github.com/OWNER/vitawatt/internal/status"
 	"github.com/OWNER/vitawatt/internal/store"
@@ -84,6 +85,8 @@ func router(cfg *config.Config, log *slog.Logger, authSvc *auth.Service) (http.H
 func routerWithSource(cfg *config.Config, log *slog.Logger, authSvc *auth.Service, homeSource status.Source) (http.Handler, error) {
 	services := device.DefaultServices(cfg.Demo)
 	if !cfg.Demo {
+		services.Prober = probe.DeviceProber{}
+		services.Tester = probe.DeviceTester{}
 		if backend, berr := antble.NewBlueZ(); berr == nil {
 			services.Scanner = antble.NewDeviceScanner(backend)
 		} else {

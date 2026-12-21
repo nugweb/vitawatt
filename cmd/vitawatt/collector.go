@@ -10,6 +10,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/driver"
 	"github.com/OWNER/vitawatt/internal/driver/antble"
+	"github.com/OWNER/vitawatt/internal/driver/pi30"
 	"github.com/OWNER/vitawatt/internal/driver/simulator"
 	"github.com/OWNER/vitawatt/internal/events"
 	"github.com/OWNER/vitawatt/internal/history"
@@ -36,17 +37,20 @@ func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 	if len(devices) == 0 {
 		return nil, func() {}, nil
 	}
-	backend, err := antble.NewBlueZ()
-	if err != nil {
-		log.Warn("real device collector disabled: BlueZ unavailable", "err", err)
-		return nil, func() {}, nil
-	}
 	reg := driver.NewRegistry()
-	antble.Register(reg, backend)
+	pi30.Register(reg)
+	backend, bluezErr := antble.NewBlueZ()
+	if bluezErr == nil {
+		antble.Register(reg, backend)
+	}
 	sup := driver.NewSupervisor(reg, driver.Options{Log: log, Interval: 5 * time.Second})
 	added := 0
 	for _, d := range devices {
-		if d.Driver != "ant-ble" {
+		if d.Driver == "ant-ble" && bluezErr != nil {
+			log.Warn("ant-ble device skipped: BlueZ unavailable", "device", d.ID, "err", bluezErr)
+			continue
+		}
+		if d.Driver != "ant-ble" && d.Driver != "pi30" {
 			log.Warn("device driver is not available yet", "device", d.ID, "driver", d.Driver)
 			continue
 		}
