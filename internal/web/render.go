@@ -72,7 +72,7 @@ func NewRenderer(assets *Assets, bundle *i18n.Bundle, log *slog.Logger) (*Render
 		}
 		page := name[:len(name)-5]
 		t, err := template.New("layout").Funcs(r.funcs()).ParseFS(templateFiles,
-			"templates/layout.html", "templates/components.html", "templates/pages/"+name)
+			"templates/layout.html", "templates/components.html", "templates/settings_telegram.html", "templates/pages/"+name)
 		if err != nil {
 			return nil, fmt.Errorf("parse template %s: %w", name, err)
 		}

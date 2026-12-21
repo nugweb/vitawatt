@@ -20,6 +20,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/server"
 	"github.com/OWNER/vitawatt/internal/status"
 	"github.com/OWNER/vitawatt/internal/store"
+	"github.com/OWNER/vitawatt/internal/telegram"
 	"github.com/OWNER/vitawatt/internal/version"
 	"github.com/OWNER/vitawatt/internal/web"
 )
@@ -55,11 +56,28 @@ func runServe(ctx context.Context, _ []string, _, stderr io.Writer) error {
 	if _, err := authSvc.EnsureSetupToken(ctx, log, setupBaseURL(cfg.Listen), time.Now()); err != nil {
 		return err
 	}
-	homeSource, stopCollector, err := startCollector(ctx, cfg, db, log)
+	homeSource, eventBus, stopCollector, err := startCollector(ctx, cfg, db, log)
 	if err != nil {
 		return err
 	}
 	defer stopCollector()
+	if cfg.TelegramToken != "" {
+		client := telegram.NewClient(cfg.TelegramToken)
+		bot, berr := telegram.NewBot(telegram.Options{
+			DB: db, Client: client, Location: cfg.Location, Log: log,
+			Source: homeSource, Interval: 5 * time.Second, Demo: cfg.Demo,
+		})
+		if berr != nil {
+			return berr
+		}
+		botCtx, stopBot := context.WithCancel(ctx)
+		defer stopBot()
+		go func() {
+			if err := bot.Run(botCtx, eventBus); err != nil && botCtx.Err() == nil {
+				log.Error("telegram bot stopped", "err", err)
+			}
+		}()
+	}
 	handler, err := routerWithSource(cfg, log, authSvc, homeSource)
 	if err != nil {
 		return err

@@ -1,0 +1,61 @@
+{{ define "settings_telegram" -}}
+<section class="card stack" aria-labelledby="settings-telegram-heading">
+  <h2 id="settings-telegram-heading">{{ .L.T "settings.telegram.heading" }}</h2>
+  {{- if not .Data.Telegram.Configured }}
+  <p>{{ .L.T "settings.telegram.not_configured" }}</p>
+  {{- else }}
+  <p>{{ .L.T "settings.telegram.configured" }}</p>
+  <p class="field__hint">{{ .L.T "settings.telegram.pairing_note" }}</p>
+  {{- if .Data.Telegram.NewCode }}
+  <div class="banner" role="status">
+    {{ icon "key-round" }}
+    <div class="stack">
+      <p><strong>{{ .L.T "settings.telegram.pair_code" "code" .Data.Telegram.NewCode }}</strong></p>
+      <p>{{ .L.T "settings.telegram.pair_code_hint" }}</p>
+      <p class="field__hint">{{ .L.T "settings.telegram.pair_expires" "time" .Data.Telegram.ExpiresText }}</p>
+    </div>
+  </div>
+  {{- end }}
+  <form method="post" action="/settings/telegram/pair">
+    <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+    <button class="btn btn--primary" type="submit">{{ .L.T "settings.telegram.pair_button" }}</button>
+  </form>
+
+  <form method="post" action="/settings/telegram/daily" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ .CSRF }}">
+    {{ template "field" (dict "ID" "telegram-daily-hour" "Label" (.L.T "settings.telegram.daily_hour") "Hint" (.L.T "settings.telegram.daily_hour_hint") "Type" "number" "Value" .Data.Telegram.DailyHour) }}
+    <button class="btn btn--primary" type="submit">{{ .L.T "settings.telegram.save_daily" }}</button>
+  </form>
+
+  <h3>{{ .L.T "settings.telegram.chats_heading" }}</h3>
+  {{- range .Data.Telegram.Chats }}
+  {{- $chat := . }}
+  <div class="card stack" aria-label="{{ .ChatID }}">
+    <p><strong>{{ $.L.T "settings.telegram.chat_id" }}: <span class="num">{{ .ChatID }}</span></strong>
+      <span class="pill pill--info">{{ $.L.T "settings.telegram.language" }}: {{ .Language }}</span>
+      <span class="field__hint">{{ $.L.T "settings.telegram.paired_at" }}: {{ .PairedAt }}</span>
+    </p>
+    <form method="post" action="/settings/telegram/prefs" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+      <input type="hidden" name="chat_id" value="{{ .ChatID }}">
+      <h4>{{ $.L.T "settings.telegram.notifications" }}</h4>
+      {{- range .Categories }}
+      <label class="cluster" for="notify-{{ $chat.ChatID }}-{{ .Key }}">
+        <input id="notify-{{ $chat.ChatID }}-{{ .Key }}" name="notify_{{ .Key }}" type="checkbox" value="true"{{ if .Checked }} checked{{ end }}>
+        <span>{{ .Label }}</span>
+      </label>
+      {{- end }}
+      <button class="btn btn--primary" type="submit">{{ $.L.T "settings.telegram.save_prefs" }}</button>
+    </form>
+    <form method="post" action="/settings/telegram/revoke">
+      <input type="hidden" name="csrf_token" value="{{ $.CSRF }}">
+      <input type="hidden" name="chat_id" value="{{ .ChatID }}">
+      <button class="btn btn--danger" type="submit">{{ $.L.T "settings.telegram.revoke" }}</button>
+    </form>
+  </div>
+  {{- else }}
+  {{ template "state" (dict "Kind" "empty" "Icon" "bell" "Title" (.L.T "settings.telegram.chats_empty") "Body" "") }}
+  {{- end }}
+  {{- end }}
+</section>
+{{- end }}

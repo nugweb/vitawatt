@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/OWNER/vitawatt/internal/bus"
 	"github.com/OWNER/vitawatt/internal/config"
 	"github.com/OWNER/vitawatt/internal/device"
 	"github.com/OWNER/vitawatt/internal/driver"
@@ -20,7 +21,7 @@ import (
 
 // startCollector runs the simulator in demo mode and the configured real
 // devices otherwise.
-func startCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, func(), error) {
+func startCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], func(), error) {
 	if cfg.Demo {
 		return startDemoCollector(ctx, cfg, db, log)
 	}
@@ -29,13 +30,13 @@ func startCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *
 
 // startRealCollector polls the configured devices through real drivers. With
 // no configured devices it returns a nil source and a no-op cleanup.
-func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, func(), error) {
+func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], func(), error) {
 	devices, err := device.List(ctx, db)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if len(devices) == 0 {
-		return nil, func() {}, nil
+		return nil, nil, func() {}, nil
 	}
 	reg := driver.NewRegistry()
 	pi30.Register(reg)
@@ -55,16 +56,16 @@ func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 			continue
 		}
 		if err := sup.Add(driver.Config{ID: d.ID, Name: d.Name, Driver: d.Driver, Params: d.Params}); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		added++
 	}
 	if added == 0 {
-		return nil, func() {}, nil
+		return nil, nil, func() {}, nil
 	}
 	writer, err := history.NewWriter(db, history.WriterOptions{Origin: driver.OriginReal, Interval: 5 * time.Second})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	engine := events.NewEngine(db, events.Options{Log: log})
 	collectCtx, cancel := context.WithCancel(ctx)
@@ -98,28 +99,28 @@ func startRealCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 			log.Error("close history writer", "err", err)
 		}
 	}
-	return src, cleanup, nil
+	return src, engine.Events(), cleanup, nil
 }
 
 // startDemoCollector runs the simulator and history writer when demo mode is
 // enabled. Without demo mode it returns a nil source and a no-op cleanup.
-func startDemoCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, func(), error) {
+func startDemoCollector(ctx context.Context, cfg *config.Config, db *store.DB, log *slog.Logger) (status.Source, *bus.Bus[events.Event], func(), error) {
 	if !cfg.Demo {
-		return nil, func() {}, nil
+		return nil, nil, func() {}, nil
 	}
 	world := simulator.NewWorld(simulator.Options{Seed: 1, Location: cfg.Location})
 	reg := driver.NewRegistry()
 	simulator.Register(reg, world)
 	sup := driver.NewSupervisor(reg, driver.Options{Log: log, Interval: 5 * time.Second})
 	if err := sup.Add(driver.Config{ID: "sim-inverter", Name: "Simulated inverter", Driver: "simulator"}); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if err := sup.Add(driver.Config{ID: "sim-bms", Name: "Simulated BMS", Driver: "simulator-bms"}); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	writer, err := history.NewWriter(db, history.WriterOptions{Origin: driver.OriginSimulator, Interval: 5 * time.Second})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	engine := events.NewEngine(db, events.Options{Log: log})
 	collectCtx, cancel := context.WithCancel(ctx)
@@ -153,5 +154,5 @@ func startDemoCollector(ctx context.Context, cfg *config.Config, db *store.DB, l
 			log.Error("close demo history writer", "err", err)
 		}
 	}
-	return src, cleanup, nil
+	return src, engine.Events(), cleanup, nil
 }

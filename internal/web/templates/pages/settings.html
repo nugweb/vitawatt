@@ -122,15 +122,7 @@
     </form>
   </section>
 
-  <section class="card stack" aria-labelledby="settings-telegram-heading">
-    <h2 id="settings-telegram-heading">{{ .L.T "settings.telegram.heading" }}</h2>
-    {{- if .Data.TelegramConfigured }}
-    <p>{{ .L.T "settings.telegram.configured" }}</p>
-    {{- else }}
-    <p>{{ .L.T "settings.telegram.not_configured" }}</p>
-    {{- end }}
-    <p class="field__hint">{{ .L.T "settings.telegram.pairing_note" }}</p>
-  </section>
+  {{ template "settings_telegram" . }}
 
   <section class="card stack" aria-labelledby="settings-backup-heading">
     <h2 id="settings-backup-heading">{{ .L.T "settings.backup.heading" }}</h2>

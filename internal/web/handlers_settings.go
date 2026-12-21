@@ -14,6 +14,7 @@ import (
 	"github.com/OWNER/vitawatt/internal/events"
 	"github.com/OWNER/vitawatt/internal/history"
 	"github.com/OWNER/vitawatt/internal/metric"
+	"github.com/OWNER/vitawatt/internal/telegram"
 )
 
 type thresholdFieldView struct {
@@ -146,6 +147,7 @@ type settingsView struct {
 	TestResult         string
 	TestError          string
 	BackupPath         string
+	Telegram           telegramSettingsView
 }
 
 func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.User, notice, errKey, testResult, testErr, backupPath string) settingsView {
@@ -192,17 +194,40 @@ func (w *Web) buildSettingsView(ctx context.Context, r *http.Request, user auth.
 	for _, lang := range pLang.Languages() {
 		v.Languages = append(v.Languages, langOption{Value: lang, Label: pLang.LanguageName(lang)})
 	}
+	v.Telegram.Configured = w.opts.TelegramConfigured
+	v.Telegram.DailyHour = strconv.Itoa(telegram.LoadDailyHour(ctx, w.auth.DB()))
+	if chats, err := telegram.ListChats(ctx, w.auth.DB()); err == nil {
+		for _, chat := range chats {
+			cv := telegramChatView{
+				ChatID:   chat.ChatID,
+				Language: chat.Language,
+				PairedAt: pLang.DateTime(chat.PairedAt),
+			}
+			for _, spec := range telegramCategorySpecs {
+				cv.Categories = append(cv.Categories, telegramCategoryView{
+					Key:     spec.Key,
+					Label:   pLang.T(spec.Label),
+					Checked: chat.Prefs.Enabled(spec.Key),
+				})
+			}
+			v.Telegram.Chats = append(v.Telegram.Chats, cv)
+		}
+	}
 	return v
 }
 
-func (w *Web) renderSettings(wr http.ResponseWriter, r *http.Request, user auth.User, status int, notice, errKey, testResult, testErr, backupPath string) {
+func (w *Web) renderSettings(wr http.ResponseWriter, r *http.Request, user auth.User, status int, notice, errKey, testResult, testErr, backupPath string, extra ...func(*settingsView)) {
 	p := w.r.NewPage(r, w.opts.Location, "settings.title")
 	p.Current = "settings"
 	p.Nav = w.navItems(p.L, "settings")
 	if !auth.RequestHTTPS(r) {
 		p.Banners = append(p.Banners, InsecureBanner(p.L))
 	}
-	p.Data = w.buildSettingsView(r.Context(), r, user, notice, errKey, testResult, testErr, backupPath)
+	view := w.buildSettingsView(r.Context(), r, user, notice, errKey, testResult, testErr, backupPath)
+	for _, fn := range extra {
+		fn(&view)
+	}
+	p.Data = view
 	w.r.Render(wr, status, "settings", p)
 }
 
