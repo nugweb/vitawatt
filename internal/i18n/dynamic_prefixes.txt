@@ -11,3 +11,4 @@ settings.notice.
 battery.trend.range.
 date.weekday.
 battery.trend.marker.
+telegram.action.

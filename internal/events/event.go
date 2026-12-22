@@ -27,6 +27,9 @@ const (
 	CodeBatteryLow         = "battery_low"
 	CodeBatteryCritical    = "battery_critical"
 	CodeBatteryFull        = "battery_full"
+	CodeBatteryCharging    = "battery_charging"
+	CodeBatteryDischarging = "battery_discharging"
+	CodeBatteryIdle        = "battery_idle"
 	CodeInverterFault      = "inverter_fault"
 	CodeInverterWarning    = "inverter_warning"
 	CodeBMSProtection      = "bms_protection"
@@ -41,7 +44,7 @@ const (
 // LevelForCode returns the severity an event code is recorded with.
 func LevelForCode(code string) Level {
 	switch code {
-	case CodeGridRestored, CodeBatteryFull, CodeDeviceConnected, CodeSettingChanged:
+	case CodeGridRestored, CodeBatteryFull, CodeBatteryCharging, CodeBatteryDischarging, CodeBatteryIdle, CodeDeviceConnected, CodeSettingChanged:
 		return LevelInfo
 	case CodeBatteryCritical, CodeInverterFault, CodeBMSProtection:
 		return LevelDanger

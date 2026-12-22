@@ -32,6 +32,8 @@ const DefaultPairingTTL = 10 * time.Minute
 const (
 	CategoryGrid        = "grid"
 	CategoryBattery     = "battery"
+	CategoryBatteryMode = "battery_mode"
+	CategoryConnection  = "connection"
 	CategoryInverter    = "inverter"
 	CategoryBMS         = "bms"
 	CategoryTemperature = "temperature"
@@ -42,6 +44,8 @@ const (
 var Categories = []string{
 	CategoryGrid,
 	CategoryBattery,
+	CategoryBatteryMode,
+	CategoryConnection,
 	CategoryInverter,
 	CategoryBMS,
 	CategoryTemperature,
@@ -102,6 +106,10 @@ func CategoryForEvent(code string) string {
 		return CategoryGrid
 	case "battery_low", "battery_critical":
 		return CategoryBattery
+	case "battery_charging", "battery_discharging", "battery_idle":
+		return CategoryBatteryMode
+	case "device_disconnected", "device_connected":
+		return CategoryConnection
 	case "inverter_fault":
 		return CategoryInverter
 	case "bms_protection":
@@ -204,7 +212,7 @@ func PairWithCode(ctx context.Context, db *store.DB, raw string, chatID int64, n
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO telegram_chats (chat_id, language, prefs, paired_at, last_daily_date)
-			VALUES (?, ?, ?, ?, '')`, chatID, lang, `{"grid":true,"battery":true,"inverter":true,"bms":true,"temperature":true,"imbalance":true}`, ms); err != nil {
+			VALUES (?, ?, ?, ?, '')`, chatID, lang, `{"grid":true,"battery":true,"battery_mode":true,"connection":true,"inverter":true,"bms":true,"temperature":true,"imbalance":true}`, ms); err != nil {
 			return Chat{}, fmt.Errorf("telegram: insert chat: %w", err)
 		}
 	} else {

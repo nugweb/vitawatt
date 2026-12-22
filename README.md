@@ -30,7 +30,7 @@ VitaWatt turns the numbers from your solar inverter and battery into a short, cl
 - Plain-language status sentence, energy flow diagram, and metric cards in English and Indonesian
 - History charts for solar production, home use, battery state of charge, and grid outages
 - Event log with hysteresis, daily summaries, and CSV export
-- Telegram notifications, daily summary, and read-only commands
+- Telegram notifications for events and for battery changes between idle, charging and in use, each with a short what-to-do line, plus a daily summary and read-only commands
 - Read-only MCP endpoint for AI assistants with bearer tokens
 - Local device drivers for ANT BMS over Bluetooth and PI30-compatible inverters over serial
 - Demo mode with simulated inverter and BMS, no hardware required
@@ -46,9 +46,28 @@ VitaWatt turns the numbers from your solar inverter and battery into a short, cl
 
 Status meanings: `verified` means maintainers tested the driver on a real device; `experimental` means the protocol is implemented but not yet fully verified; `community` means users reported it working. See [docs/devices.md](docs/devices.md) for details and probe instructions.
 
+## System requirements
+
+| You want | You need |
+| --- | --- |
+| Demo mode (simulator) | Any computer that runs Docker Engine or Docker Desktop with Compose v2. No hardware, no Bluetooth, no AppArmor profile. |
+| Real battery over Bluetooth (ANT BMS) | A **Linux host running Docker Engine natively**, BlueZ with its `bluetooth` service running, and a Bluetooth adapter with Low Energy support within radio range of the battery. On Ubuntu and Debian, which use AppArmor, also the bundled AppArmor profile (see below). |
+| Real inverter over serial (PI30) | A USB-to-serial (RS232) adapter plugged into the host, and the device passed through in `compose.yaml` (opt-in). |
+| Telegram | A bot token from BotFather and outbound internet access to Telegram. The bot uses long polling, so no public address or open inbound port is needed. |
+| Access from outside the house | Your own reverse proxy with HTTPS. See [Security](#security). |
+
+Details that decide whether Bluetooth works:
+
+- **Run it next to the battery.** Bluetooth Low Energy only reaches a few metres. VitaWatt reads the battery locally, so it cannot run on a remote VPS or other cloud server; use a small computer or Raspberry Pi (64-bit Raspberry Pi OS) in the house. The published image is multi-arch for `linux/amd64` and `linux/arm64`.
+- **Docker Desktop is not enough for Bluetooth.** The container talks to BlueZ through the host's `/run/dbus/system_bus_socket`, which only exists on a Linux host running Docker Engine. Docker Desktop on macOS and Windows runs containers in a VM without that socket. Demo mode works there.
+- **AppArmor.** Docker's default `docker-default` profile blocks system D-Bus, so BLE scanning fails. Load the bundled `deploy/apparmor/vitawatt-docker` profile and opt in with `apparmor=vitawatt-docker` in `compose.yaml`. Distributions that do not use AppArmor (for example those with SELinux) have not been tested.
+- **Permissions.** The container user (UID/GID 65532 by default) needs permission to use the D-Bus socket. Set `VITAWATT_UID` and `VITAWATT_GID` to your own user or an account in the `bluetooth` group, and keep `./data` owned by the same IDs.
+- **One connection at a time.** An ANT BMS accepts a single Bluetooth connection. Close the phone or desktop BMS app before VitaWatt connects.
+- **Start at boot.** The example stack uses `restart: unless-stopped`. With the AppArmor profile, also install it under `/etc/apparmor.d/` (see Troubleshooting), otherwise the container refuses to start after a reboot.
+
 ## Quick start
 
-You need a computer with Docker and Docker Compose v2. For real devices, you also need Bluetooth access to the BMS or a USB-to-serial adapter for the inverter.
+You need a computer with Docker and Docker Compose v2. For real devices, check the [system requirements](#system-requirements) first.
 
 Clone the repository and start the example stack:
 
@@ -121,7 +140,7 @@ Every variable also accepts a `*_FILE` variant for Docker secrets. See [docs/con
 2. Sign in as admin, open **Settings**, and create a pairing code in the Telegram section.
 3. Send the code to your bot in a Telegram chat.
 
-The bot only answers paired chats. It can send notifications for grid outages, low battery, device faults, and other events, plus a daily summary at a configurable hour. Commands include `/status`, `/summary`, `/battery`, `/solar`, `/grid`, `/events`, `/lang`, and `/help`. Telegram never changes device settings. Full details are in [docs/telegram.md](docs/telegram.md).
+The bot only answers paired chats. It sends notifications for grid outages and returns, low and critical battery, inverter and BMS faults, high temperature, cell imbalance, a device's data stopping and coming back, and the battery changing between idle, charging and in use. Battery changes are one short message each, without power figures, and the first state after a restart is not announced. Every notification ends with a line saying what to do (or that nothing is needed) and the command to check next. A daily summary arrives at a configurable hour. Commands include `/status`, `/summary`, `/battery`, `/solar`, `/grid`, `/events`, `/lang`, and `/help`. Telegram never changes device settings. Full details are in [docs/telegram.md](docs/telegram.md).
 
 ## AI (MCP)
 
@@ -134,7 +153,7 @@ Creating the first token turns the endpoint on. Admin can switch MCP off at any 
 
 ## Security
 
-VitaWatt stores passwords with Argon2id, uses server-side sessions with CSRF protection and strict security headers, and checks authorization on the server for every route. Secrets live in environment variables or Docker secrets and are never shown in the UI. The container runs as a non-root user with a read-only root filesystem and no Linux capabilities.
+VitaWatt stores passwords with Argon2id, uses server-side sessions with CSRF protection and strict security headers, and checks authorization on the server for every route. Sessions end after 30 minutes idle or 12 hours; ticking "Stay signed in" on the login page keeps a session for up to 30 idle days and 90 days in total. Changing inverter settings always asks for your password again, however long you have been signed in. Secrets live in environment variables or Docker secrets and are never shown in the UI. The container runs as a non-root user with a read-only root filesystem and no Linux capabilities.
 
 Do not expose VitaWatt directly to the internet without HTTPS. The default port binds to `127.0.0.1`; put a reverse proxy with a valid TLS certificate in front of it and configure `VITAWATT_TRUSTED_PROXIES` only for that proxy. See [docs/install.md](docs/install.md#reverse-proxy) and [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
@@ -188,6 +207,10 @@ Schema migrations run automatically at startup after a backup is written. If you
   ```
 
   Attach the redacted report to a hardware support issue. The probe never sends write commands.
+- **The container does not start after a reboot.** `docker compose up -d` fails with an AppArmor error such as `apparmor failed to apply profile` and `no such file or directory`. The profile `vitawatt-docker` is only loaded in memory and was lost at reboot. Copy it to `/etc/apparmor.d/vitawatt-docker`, run `sudo apparmor_parser -r -W /etc/apparmor.d/vitawatt-docker`, and check that the AppArmor service is enabled (`systemctl is-enabled apparmor`) and that `sudo aa-status | grep vitawatt-docker` lists the profile. Then start the container again.
+- **Bluetooth fails for a minute or two after a restart.** Right after a restart or rebuild the log shows `cannot open device` with `le-connection-abort-by-local`, `br-connection-canceled`, or `device is already connected to another client`. The BMS may still hold the previous connection. VitaWatt retries with growing delays and normally recovers by itself within about two minutes (`device recovered` in the log). If it never recovers, close the BMS app on your phone. When the outage is longer than the device timeout (120 seconds by default), Telegram sends a "data stopped" message followed by a "data is back" message.
+- **The battery shows "charging 2 W" while nothing is connected.** The BMS reports current in 0.1 A steps and its sensor can flicker between 0 and 0.1 A at rest. The dashboard, status sentence and Telegram treat the battery as charging or discharging only above 3 W; stored history keeps the raw readings. See [docs/devices.md](docs/devices.md).
+- **Telegram sends nothing.** Check that `telegram_configured=true` appears in the startup log, that the chat is paired, and that the category is enabled for that chat in **Settings**. A battery state change is announced only after it holds for the stabilization time (30 seconds by default), and not for the first state after a restart. The bot cannot tell where charging comes from unless the inverter is connected, so "started charging" names solar or grid only with inverter data.
 - **BLE device is in use.** ANT BMS modules accept only one BLE connection at a time. Disconnect the phone or desktop app, then let VitaWatt reconnect.
 
 ## Contributing and license

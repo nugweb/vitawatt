@@ -302,3 +302,36 @@ func TestReview13NewTranslationsAndNoExternalRequests(t *testing.T) {
 		}
 	}
 }
+
+func TestBatteryFlowTextIdleBand(t *testing.T) {
+	l := i18n.MustDefault().For("id", time.UTC)
+	cases := []struct {
+		name  string
+		value float64
+		unit  string
+		idle  bool
+	}{
+		{"one watt step", 2, "W", true},
+		{"idle edge watts", metric.BatteryIdleWatts, "W", true},
+		{"charging watts", 5, "W", false},
+		{"discharging watts", -5, "W", false},
+		{"one current step", 0.1, "A", true},
+		{"two current steps", 0.2, "A", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			decimals := 0
+			if tc.unit == "A" {
+				decimals = 1
+			}
+			got := batteryFlowText(l, tc.value, decimals, tc.unit, "home")
+			plain := l.Quantity(tc.value, decimals, tc.unit)
+			if tc.idle && got != plain {
+				t.Errorf("idle reading %v %s rendered as %q, want plain %q", tc.value, tc.unit, got, plain)
+			}
+			if !tc.idle && got == plain {
+				t.Errorf("flowing reading %v %s rendered without a direction: %q", tc.value, tc.unit, got)
+			}
+		})
+	}
+}

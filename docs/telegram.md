@@ -32,10 +32,14 @@ Notifications are sent for new events in these categories:
 
 - Grid: outage and restoration
 - Battery: low and critical state of charge, full battery
+- Battery changes: the battery settles into idle, charging or in use. One short message per change, with no power figure; the values stay on the dashboard and in `/battery`. A change must hold for the stabilization window (30 seconds by default) and the first state after a restart is not announced. When the inverter is connected, the "started charging" message names the source (solar panels or grid), using the same rule as the dashboard status sentence; with a BMS alone the message stays neutral
+- Connection: a device's data stopped arriving (after 120 seconds by default) and when it is back
 - Inverter: fault and warnings
 - BMS: protection alarms
 - Temperature: high inverter or battery temperature
 - Imbalance: cell voltage spread
+
+Every notification ends with a line that says what to do, or that nothing is needed, and names the command to check next (`/battery` or `/status`). Telegram makes that command tappable.
 
 Each paired chat can enable or disable categories from **Settings**. Missing preferences default to enabled. The bot does not send duplicate messages when a condition flickers; the event engine applies hysteresis and a stabilization window first.
 

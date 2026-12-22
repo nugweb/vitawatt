@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Voltronic-compatible PI30 serial driver (`pi30`) and read-only serial probe with redacted compatibility report
 - Inverter setting control for a small whitelist, behind driver, verification, and admin gates with re-authentication and audit
 - Telegram pairing, event notifications, daily summary, and bilingual read-only commands
+- Telegram notifications when the battery changes between idle, charging and in use (with the charging source when inverter data allows), and when a device's data stops and returns
+- A what-to-do line and a check command at the end of every Telegram notification
+- "Stay signed in" option on the login page (30 idle days, 90 days in total); inverter setting changes still ask for the password
 - Read-only MCP endpoint with bearer tokens, per-token rate limiting, and seven read tools
 - Demo mode with simulated inverter and BMS on a separate database
 - Hardened multi-arch Docker image, example Compose files, and `.env.example`

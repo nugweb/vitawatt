@@ -30,7 +30,7 @@ VitaWatt mengubah angka dari inverter dan baterai surya menjadi satu kalimat sta
 - Kalimat status bahasa awam, diagram aliran energi, dan kartu angka dalam bahasa Inggris dan Indonesia
 - Grafik riwayat produksi surya, pemakaian rumah, isi baterai, dan PLN padam
 - Log kejadian dengan histeresis, ringkasan harian, dan export CSV
-- Notifikasi Telegram, ringkasan harian, dan perintah yang hanya membaca data
+- Notifikasi Telegram untuk kejadian dan untuk perubahan baterai antara diam, mengisi, dan dipakai, masing-masing dengan satu baris saran tindakan, ditambah ringkasan harian dan perintah yang hanya membaca data
 - Endpoint MCP read-only untuk asisten AI dengan bearer token
 - Driver perangkat lokal untuk BMS ANT lewat Bluetooth dan inverter kompatibel PI30 lewat serial
 - Mode demo dengan inverter dan BMS simulasi, tanpa perangkat keras
@@ -46,9 +46,28 @@ VitaWatt mengubah angka dari inverter dan baterai surya menjadi satu kalimat sta
 
 Arti status: `verified` berarti maintainer sudah menguji driver di perangkat asli; `experimental` berarti protokol sudah diimplementasikan tetapi belum terverifikasi penuh; `community` berarti pengguna melaporkan berhasil. Detail dan cara probe ada di [docs/devices.md](docs/devices.md).
 
+## Kebutuhan sistem
+
+| Anda ingin | Anda butuh |
+| --- | --- |
+| Mode demo (simulator) | Komputer apa saja yang menjalankan Docker Engine atau Docker Desktop dengan Compose v2. Tanpa perangkat keras, tanpa Bluetooth, tanpa profil AppArmor. |
+| Baterai asli lewat Bluetooth (ANT BMS) | **Host Linux dengan Docker Engine native**, BlueZ dengan layanan `bluetooth` yang berjalan, dan adapter Bluetooth yang mendukung Low Energy dalam jangkauan radio baterai. Di Ubuntu dan Debian, yang memakai AppArmor, juga profil AppArmor yang disertakan (lihat di bawah). |
+| Inverter asli lewat serial (PI30) | Adapter USB-ke-serial (RS232) yang dicolokkan ke host, dan perangkatnya diteruskan di `compose.yaml` (opt-in). |
+| Telegram | Token bot dari BotFather dan akses internet keluar ke Telegram. Bot memakai long polling, jadi tidak perlu alamat publik atau port masuk yang terbuka. |
+| Akses dari luar rumah | Reverse proxy HTTPS milik Anda sendiri. Lihat [Keamanan](#keamanan). |
+
+Hal-hal yang menentukan apakah Bluetooth berfungsi:
+
+- **Jalankan di dekat baterai.** Bluetooth Low Energy hanya menjangkau beberapa meter. VitaWatt membaca baterai secara lokal, jadi tidak bisa berjalan di VPS jauh atau server cloud; pakai komputer kecil atau Raspberry Pi (Raspberry Pi OS 64-bit) di dalam rumah. Image yang dipublikasikan multi-arch untuk `linux/amd64` dan `linux/arm64`.
+- **Docker Desktop tidak cukup untuk Bluetooth.** Container berbicara dengan BlueZ lewat `/run/dbus/system_bus_socket` milik host, yang hanya ada di host Linux dengan Docker Engine. Docker Desktop di macOS dan Windows menjalankan container di dalam VM tanpa socket itu. Mode demo tetap berjalan di sana.
+- **AppArmor.** Profil bawaan Docker `docker-default` memblokir D-Bus sistem, sehingga pemindaian BLE gagal. Muat profil `deploy/apparmor/vitawatt-docker` yang disertakan dan aktifkan dengan `apparmor=vitawatt-docker` di `compose.yaml`. Distribusi yang tidak memakai AppArmor (misalnya yang memakai SELinux) belum diuji.
+- **Izin akses.** User container (UID/GID 65532 secara default) butuh izin memakai socket D-Bus. Isi `VITAWATT_UID` dan `VITAWATT_GID` dengan user Anda sendiri atau akun dalam grup `bluetooth`, dan pastikan `./data` dimiliki ID yang sama.
+- **Satu koneksi sekali waktu.** ANT BMS hanya menerima satu koneksi Bluetooth. Tutup aplikasi BMS di HP atau desktop sebelum VitaWatt tersambung.
+- **Jalan otomatis saat boot.** Stack contoh memakai `restart: unless-stopped`. Bila memakai profil AppArmor, pasang juga di `/etc/apparmor.d/` (lihat Pemecahan masalah), kalau tidak container menolak start setelah reboot.
+
 ## Mulai cepat
 
-Anda perlu komputer dengan Docker dan Docker Compose v2. Untuk perangkat asli, siapkan akses Bluetooth ke BMS atau adapter USB-ke-serial untuk inverter.
+Anda perlu komputer dengan Docker dan Docker Compose v2. Untuk perangkat asli, periksa dulu [kebutuhan sistem](#kebutuhan-sistem).
 
 Salin repositori lalu jalankan contoh stack:
 
@@ -121,7 +140,7 @@ Setiap variabel juga punya varian `*_FILE` untuk Docker secrets. Referensi lengk
 2. Masuk sebagai admin, buka **Pengaturan**, dan buat kode pairing di bagian Telegram.
 3. Kirim kode itu ke bot Anda di chat Telegram.
 
-Bot hanya melayani chat yang sudah dipasangkan. Bot bisa mengirim notifikasi PLN padam, baterai hampir habis, gangguan perangkat, dan kejadian lain, ditambah ringkasan harian pada jam yang bisa diatur. Perintahnya antara lain `/status`, `/summary` (`/ringkasan`), `/battery` (`/baterai`), `/solar` (`/panel`), `/grid` (`/pln`), `/events` (`/kejadian`), `/lang`, dan `/help` (`/bantuan`). Telegram tidak pernah mengubah setelan perangkat. Detail lengkap ada di [docs/telegram.md](docs/telegram.md).
+Bot hanya melayani chat yang sudah dipasangkan. Bot mengirim notifikasi PLN padam dan kembali, baterai rendah dan kritis, gangguan inverter dan BMS, suhu tinggi, sel tidak seimbang, data perangkat yang berhenti dan kembali, serta baterai yang berubah antara diam, mengisi, dan dipakai. Perubahan baterai dikirim sebagai satu pesan singkat tanpa angka daya, dan status pertama setelah restart tidak diumumkan. Setiap notifikasi diakhiri satu baris yang menyebut apa yang perlu dilakukan (atau bahwa tidak perlu tindakan) dan perintah untuk cek lanjut. Ringkasan harian dikirim pada jam yang bisa diatur. Perintahnya antara lain `/status`, `/summary` (`/ringkasan`), `/battery` (`/baterai`), `/solar` (`/panel`), `/grid` (`/pln`), `/events` (`/kejadian`), `/lang`, dan `/help` (`/bantuan`). Telegram tidak pernah mengubah setelan perangkat. Detail lengkap ada di [docs/telegram.md](docs/telegram.md).
 
 ## AI (MCP)
 
@@ -134,7 +153,7 @@ Pembuatan token pertama menyalakan endpoint. Admin bisa mematikan MCP kapan saja
 
 ## Keamanan
 
-VitaWatt menyimpan password dengan Argon2id, memakai sesi server-side dengan perlindungan CSRF dan header keamanan ketat, serta memeriksa otorisasi di server untuk setiap rute. Rahasia hanya ada di environment variable atau Docker secrets dan tidak pernah ditampilkan di UI. Container berjalan sebagai user non-root dengan root filesystem read-only dan tanpa capability Linux.
+VitaWatt menyimpan password dengan Argon2id, memakai sesi server-side dengan perlindungan CSRF dan header keamanan ketat, serta memeriksa otorisasi di server untuk setiap rute. Sesi berakhir setelah 30 menit tidak aktif atau 12 jam; mencentang "Tetap masuk" di halaman login mempertahankan sesi sampai 30 hari tidak aktif dan maksimal 90 hari. Mengubah pengaturan inverter selalu meminta password lagi, selama apa pun Anda sudah masuk. Rahasia hanya ada di environment variable atau Docker secrets dan tidak pernah ditampilkan di UI. Container berjalan sebagai user non-root dengan root filesystem read-only dan tanpa capability Linux.
 
 Jangan membuka VitaWatt langsung ke internet tanpa HTTPS. Port bawaan hanya terikat ke `127.0.0.1`; pasang reverse proxy dengan sertifikat TLS yang valid di depannya dan isi `VITAWATT_TRUSTED_PROXIES` hanya untuk proxy itu. Lihat [docs/install.md](docs/install.md#reverse-proxy) dan [SECURITY.md](SECURITY.md) untuk cara melaporkan kerentanan.
 
@@ -188,6 +207,10 @@ Migrasi skema berjalan otomatis saat start setelah menulis backup. Bila memakai 
   ```
 
   Lampirkan laporan yang sudah diredaksi ke issue dukungan perangkat. Probe tidak pernah mengirim perintah tulis.
+- **Container tidak mau start setelah reboot.** `docker compose up -d` gagal dengan galat AppArmor seperti `apparmor failed to apply profile` dan `no such file or directory`. Profil `vitawatt-docker` hanya dimuat di memori dan hilang saat reboot. Salin ke `/etc/apparmor.d/vitawatt-docker`, jalankan `sudo apparmor_parser -r -W /etc/apparmor.d/vitawatt-docker`, lalu pastikan layanan AppArmor aktif (`systemctl is-enabled apparmor`) dan `sudo aa-status | grep vitawatt-docker` menampilkan profilnya. Setelah itu start container lagi.
+- **Bluetooth gagal satu sampai dua menit setelah restart.** Tepat setelah restart atau build ulang, log menampilkan `cannot open device` dengan `le-connection-abort-by-local`, `br-connection-canceled`, atau `device is already connected to another client`. BMS mungkin masih memegang koneksi sebelumnya. VitaWatt mencoba lagi dengan jeda yang makin panjang dan biasanya pulih sendiri dalam sekitar dua menit (`device recovered` di log). Bila tidak pernah pulih, tutup aplikasi BMS di HP. Bila gangguan lebih lama dari batas waktu perangkat (120 detik secara default), Telegram mengirim pesan "data berhenti" disusul "data kembali".
+- **Baterai tampil "mengisi 2 W" padahal tidak ada yang terhubung.** BMS melaporkan arus dalam langkah 0,1 A dan sensornya bisa berkedip antara 0 dan 0,1 A saat baterai diam. Dashboard, kalimat status, dan Telegram menganggap baterai mengisi atau dipakai hanya di atas 3 W; riwayat tersimpan tetap memakai pembacaan mentah. Lihat [docs/devices.md](docs/devices.md).
+- **Telegram tidak mengirim apa pun.** Pastikan `telegram_configured=true` muncul di log startup, chat sudah dipasangkan, dan kategorinya aktif untuk chat itu di **Pengaturan**. Perubahan status baterai baru diumumkan setelah bertahan selama waktu stabilisasi (30 detik secara default), dan tidak untuk status pertama setelah restart. Bot tidak bisa tahu sumber pengisian kecuali inverter terhubung, jadi "mulai mengisi" menyebut panel surya atau PLN hanya bila ada data inverter.
 - **Perangkat BLE sedang terpakai.** Modul ANT BMS hanya menerima satu koneksi BLE. Putuskan aplikasi HP atau desktop, lalu biarkan VitaWatt menyambung ulang.
 
 ## Kontribusi dan lisensi

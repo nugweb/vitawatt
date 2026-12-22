@@ -177,11 +177,11 @@ func buildBatteryView(l i18nLocalizer, values map[metric.ID]float64, _ time.Time
 	charging, discharging := false, false
 	switch {
 	case hasPower:
-		charging = power > 0.5
-		discharging = power < -0.5
+		charging = power > metric.BatteryIdleWatts
+		discharging = power < -metric.BatteryIdleWatts
 	case hasCurrent:
-		charging = current > 0.05
-		discharging = current < -0.05
+		charging = current > metric.BatteryIdleAmperes
+		discharging = current < -metric.BatteryIdleAmperes
 	default:
 		if charge, ok := values[metric.InvBattCharge]; ok && charge > 0.05 {
 			charging = true

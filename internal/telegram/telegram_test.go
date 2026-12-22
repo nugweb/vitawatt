@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -547,5 +548,89 @@ func TestPairingCodeExpires(t *testing.T) {
 	}
 	if chats, err := ListChats(ctx, h.db); err != nil || len(chats) != 0 {
 		t.Fatalf("expired code paired a chat: %+v, %v", chats, err)
+	}
+}
+
+func TestBatteryModeChangeNotifiesOptedInChatsWithoutPowerFigure(t *testing.T) {
+	start := time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC)
+	h := newBotHarness(t, start, time.UTC, nil)
+	h.pair(101, "en")
+	h.pair(202, "id")
+	h.pair(303, "en")
+	ctx := context.Background()
+	prefs := DefaultPrefs()
+	prefs[CategoryBatteryMode] = false
+	if err := SetPrefs(ctx, h.db, 303, prefs); err != nil {
+		t.Fatal(err)
+	}
+	h.api.reset()
+
+	for _, code := range []string{events.CodeBatteryCharging, events.CodeBatteryDischarging, events.CodeBatteryIdle} {
+		ev, err := events.Record(ctx, h.db, events.RecordInput{Code: code, At: start, Params: map[string]any{"soc": 52.0}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := h.bot.NotifyEvent(ctx, ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	msgs := h.api.messages()
+	if len(msgs) != 6 {
+		t.Fatalf("messages = %+v, want three per opted-in chat and none for chat 303", msgs)
+	}
+	for _, m := range msgs {
+		if m.chatID == 303 {
+			t.Errorf("opted-out chat got %q", m.text)
+		}
+		if regexp.MustCompile(`\d\s?W\b`).MatchString(m.text) {
+			t.Errorf("message carries a power value: %q", m.text)
+		}
+	}
+	if !strings.Contains(msgs[0].text, "started charging") || !strings.Contains(msgs[1].text, "mulai mengisi") {
+		t.Errorf("first messages = %q / %q", msgs[0].text, msgs[1].text)
+	}
+}
+
+func TestEveryNotificationEndsWithWhatToDoAndAKnownCommand(t *testing.T) {
+	start := time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC)
+	h := newBotHarness(t, start, time.UTC, nil)
+	h.pair(101, "en")
+	h.pair(202, "id")
+	ctx := context.Background()
+	codes := []string{
+		events.CodeGridOutage, events.CodeGridRestored, events.CodeBatteryLow, events.CodeBatteryCritical,
+		events.CodeInverterFault, events.CodeBMSProtection, events.CodeHighTemp, events.CodeCellImbalance,
+		events.CodeBatteryCharging, events.CodeBatteryDischarging, events.CodeBatteryIdle,
+		events.CodeDeviceDisconnected, events.CodeDeviceConnected,
+	}
+	for _, code := range codes {
+		if CategoryForEvent(code) == "" {
+			t.Fatalf("%s is not a notified event", code)
+		}
+		h.api.reset()
+		ev, err := events.Record(ctx, h.db, events.RecordInput{Code: code, At: start, Params: map[string]any{"soc": 20.0, "voltage": 23.5, "delta_v": 0.12, "temperature": 70.0, "sensor": "bms"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code == events.CodeBatteryLow || code == events.CodeBatteryCritical || code == events.CodeInverterFault ||
+			code == events.CodeBMSProtection || code == events.CodeHighTemp || code == events.CodeCellImbalance || code == events.CodeGridOutage || code == events.CodeDeviceDisconnected {
+			ev.EndedAt = time.Time{} // condition events are notified while ongoing
+		}
+		if err := h.bot.NotifyEvent(ctx, ev); err != nil {
+			t.Fatal(err)
+		}
+		msgs := h.api.messages()
+		if len(msgs) != 2 {
+			t.Fatalf("%s: messages = %+v", code, msgs)
+		}
+		for _, m := range msgs {
+			if strings.Contains(m.text, "telegram.action") {
+				t.Errorf("%s: missing hint text: %q", code, m.text)
+			}
+			last := m.text[strings.LastIndex(m.text, "\n")+1:]
+			if !strings.Contains(last, "/battery") && !strings.Contains(last, "/status") {
+				t.Errorf("%s: last line %q names no command", code, last)
+			}
+		}
 	}
 }

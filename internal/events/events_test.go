@@ -55,6 +55,21 @@ func listEvents(t *testing.T, db *store.DB) []Event {
 	return evs
 }
 
+// conditionEvents lists the stored events without the battery mode changes,
+// which a scenario may legitimately add next to the condition under test.
+func conditionEvents(t *testing.T, db *store.DB) []Event {
+	t.Helper()
+	var out []Event
+	for _, ev := range listEvents(t, db) {
+		switch ev.Code {
+		case CodeBatteryCharging, CodeBatteryDischarging, CodeBatteryIdle:
+			continue
+		}
+		out = append(out, ev)
+	}
+	return out
+}
+
 func TestSimulatorScenariosOpenOneConditionEvent(t *testing.T) {
 	start := time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC)
 	cases := []struct {
@@ -75,14 +90,14 @@ func TestSimulatorScenariosOpenOneConditionEvent(t *testing.T) {
 			clk.Advance(10 * time.Second)
 			world.SetScenario(tc.scenario, true)
 			feed(t, eng, world.Sample(clk.Now()))
-			if got := listEvents(t, db); len(got) != 0 {
+			if got := conditionEvents(t, db); len(got) != 0 {
 				t.Fatalf("event opened before the condition was stable: %+v", got)
 			}
 			clk.Advance(20 * time.Second)
 			feed(t, eng, world.Sample(clk.Now()))
 			clk.Advance(15 * time.Second)
 			feed(t, eng, world.Sample(clk.Now()))
-			got := listEvents(t, db)
+			got := conditionEvents(t, db)
 			if len(got) != 1 {
 				t.Fatalf("events = %+v, want exactly one", got)
 			}
@@ -253,7 +268,7 @@ func TestEventRendersInReaderLanguage(t *testing.T) {
 	b := i18n.MustDefault()
 	en := Sentence(b.For("en", time.UTC), ev)
 	id := Sentence(b.For("id", time.UTC), ev)
-	if !strings.Contains(en, "19%") || !strings.Contains(en, "Reduce") {
+	if !strings.Contains(en, "19%") || !strings.Contains(en, "Battery is at") {
 		t.Errorf("en sentence = %q", en)
 	}
 	if !strings.Contains(id, "19%") || !strings.Contains(id, "Baterai") {
@@ -348,5 +363,172 @@ func TestEventRestoreDurationUsesReaderFormat(t *testing.T) {
 	}
 	if !strings.Contains(id, "2 jam") || strings.Contains(id, "h0m") {
 		t.Errorf("id restore sentence = %q", id)
+	}
+}
+
+func feedBMSPower(t *testing.T, eng *Engine, clk *clock.Fake, power float64) {
+	t.Helper()
+	err := eng.ObserveReading(context.Background(), driver.Reading{
+		Device: "bms", Source: metric.BMS, Origin: driver.OriginReal, At: clk.Now(),
+		Values: map[metric.ID]float64{metric.BMSPower: power, metric.BMSSOC: 52},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func batteryModeCodes(t *testing.T, db *store.DB) []string {
+	t.Helper()
+	var codes []string
+	for _, ev := range listEvents(t, db) {
+		switch ev.Code {
+		case CodeBatteryCharging, CodeBatteryDischarging, CodeBatteryIdle:
+			codes = append([]string{ev.Code}, codes...) // List is newest first
+		}
+	}
+	return codes
+}
+
+func TestBatteryModeChangesAreRecordedOncePerStableChange(t *testing.T) {
+	eng, clk, db := newTestEngine(t, time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC))
+	step := func(power float64, d time.Duration) {
+		t.Helper()
+		feedBMSPower(t, eng, clk, power)
+		clk.Advance(d)
+	}
+
+	// The first reading only sets the baseline; sensor flicker stays silent.
+	step(0, 5*time.Second)
+	for i := 0; i < 6; i++ {
+		step(2, 5*time.Second)
+		step(0, 5*time.Second)
+	}
+	if got := batteryModeCodes(t, db); len(got) != 0 {
+		t.Fatalf("idle flicker recorded %v", got)
+	}
+
+	// Discharging shorter than the stabilize period is ignored.
+	step(-230, 10*time.Second)
+	step(0, 5*time.Second)
+	if got := batteryModeCodes(t, db); len(got) != 0 {
+		t.Fatalf("short discharge recorded %v", got)
+	}
+
+	// A stable discharge is recorded once, however long it lasts.
+	for i := 0; i < 12; i++ {
+		step(-230+float64(i), 5*time.Second)
+	}
+	step(0, 5*time.Second) // back to idle, but not yet stable
+	if got := batteryModeCodes(t, db); len(got) != 1 || got[0] != CodeBatteryDischarging {
+		t.Fatalf("after discharge = %v", got)
+	}
+
+	// Idle, then charging directly after a stable idle, then discharging.
+	for i := 0; i < 8; i++ {
+		step(0, 5*time.Second)
+	}
+	for i := 0; i < 8; i++ {
+		step(150, 5*time.Second)
+	}
+	for i := 0; i < 8; i++ {
+		step(-90, 5*time.Second)
+	}
+	want := []string{CodeBatteryDischarging, CodeBatteryIdle, CodeBatteryCharging, CodeBatteryDischarging}
+	got := batteryModeCodes(t, db)
+	if len(got) != len(want) {
+		t.Fatalf("modes = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("modes = %v, want %v", got, want)
+		}
+	}
+}
+
+func TestBatteryModeEventReadsWithoutPowerFigure(t *testing.T) {
+	bundle, err := i18n.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := Event{
+		Code: CodeBatteryCharging, Level: LevelInfo,
+		StartedAt: time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC),
+		Params:    map[string]any{"soc": 52.0},
+	}
+	for lang, wants := range map[string][]string{
+		"en": {"started charging", "52%"},
+		"id": {"mulai mengisi", "52%"},
+	} {
+		text := Sentence(bundle.For(lang, time.UTC), ev)
+		for _, w := range wants {
+			if !strings.Contains(text, w) {
+				t.Errorf("%s sentence %q misses %q", lang, text, w)
+			}
+		}
+		if strings.Contains(text, " W") {
+			t.Errorf("%s sentence %q carries a power value", lang, text)
+		}
+	}
+}
+
+func TestBatteryChargingEventNamesTheSourceOnlyWhenKnown(t *testing.T) {
+	bundle, err := i18n.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name     string
+		inverter map[metric.ID]float64
+		source   string
+		en, id   string
+	}{
+		{"bms only", nil, "", "started charging at", "mulai mengisi pukul"},
+		{"solar", map[metric.ID]float64{metric.PVPower: 600, metric.GridPresent: 1}, "solar", "from the solar panels", "dari panel surya"},
+		{"grid", map[metric.ID]float64{metric.PVPower: 0, metric.GridPresent: 1}, "grid", "from the grid", "dari PLN"},
+		{"no solar, no grid", map[metric.ID]float64{metric.PVPower: 0, metric.GridPresent: 0}, "", "started charging at", "mulai mengisi pukul"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			eng, clk, db := newTestEngine(t, time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC))
+			ctx := context.Background()
+			if tc.inverter != nil {
+				if err := eng.ObserveReading(ctx, driver.Reading{Device: "inv", Source: metric.Inverter, At: clk.Now(), Values: tc.inverter}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			feedBMSPower(t, eng, clk, 0) // baseline: idle
+			for i := 0; i < 8; i++ {
+				clk.Advance(5 * time.Second)
+				feedBMSPower(t, eng, clk, 300)
+			}
+			var ev Event
+			for _, e := range listEvents(t, db) {
+				if e.Code == CodeBatteryCharging {
+					ev = e
+				}
+			}
+			if ev.ID == 0 {
+				t.Fatal("no battery_charging event")
+			}
+			if got := strParam(ev.Params, "source"); got != tc.source {
+				t.Errorf("source = %q, want %q", got, tc.source)
+			}
+			if text := Sentence(bundle.For("en", time.UTC), ev); !strings.Contains(text, tc.en) {
+				t.Errorf("en sentence %q misses %q", text, tc.en)
+			}
+			if text := Sentence(bundle.For("id", time.UTC), ev); !strings.Contains(text, tc.id) {
+				t.Errorf("id sentence %q misses %q", text, tc.id)
+			}
+		})
+	}
+}
+
+func TestCellImbalanceSentenceUsesMillivolts(t *testing.T) {
+	b := i18n.MustDefault()
+	ev := Event{Code: CodeCellImbalance, Level: LevelWarning, StartedAt: time.Date(2026, 6, 21, 12, 0, 0, 0, time.UTC), Params: map[string]any{"delta_v": 0.13}}
+	for _, lang := range []string{"en", "id"} {
+		if text := Sentence(b.For(lang, time.UTC), ev); !strings.Contains(text, "130 mV") {
+			t.Errorf("%s sentence = %q, want 130 mV", lang, text)
+		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/nugweb/vitawatt/internal/clock"
 	"github.com/nugweb/vitawatt/internal/driver"
 	"github.com/nugweb/vitawatt/internal/metric"
+	"github.com/nugweb/vitawatt/internal/status"
 	"github.com/nugweb/vitawatt/internal/store"
 )
 
@@ -62,6 +63,10 @@ type Engine struct {
 	bms      map[metric.ID]float64
 	devices  map[string]*deviceTrack
 	conds    map[string]*condState
+
+	battMode  string
+	battNext  string
+	battSince time.Time
 }
 
 // NewEngine returns an engine backed by db.
@@ -115,6 +120,7 @@ func (e *Engine) ObserveReading(ctx context.Context, r driver.Reading) error {
 		}
 		tr.last = now
 	}
+	e.observeBatteryModeLocked(ctx, r, now)
 	return e.evaluateLocked(ctx, now)
 }
 
@@ -234,7 +240,14 @@ func (e *Engine) evaluateLocked(ctx context.Context, now time.Time) error {
 		}
 		e.bus.Publish(closed)
 		if st.recovery != "" {
-			recParams := map[string]any{"duration_seconds": st.closingSince.Sub(st.openedAt).Seconds()}
+			offline := st.closingSince.Sub(st.openedAt)
+			if ms, ok := st.params["since_ms"].(int64); ok {
+				// A silent device went quiet at its last data, before the limit was reached.
+				if d := st.closingSince.Sub(time.UnixMilli(ms)); d > offline {
+					offline = d
+				}
+			}
+			recParams := map[string]any{"duration_seconds": offline.Seconds()}
 			if st.device != "" {
 				recParams["device"] = st.device
 			}
@@ -253,6 +266,93 @@ func (e *Engine) evaluateLocked(ctx context.Context, now time.Time) error {
 		*st = condState{}
 	}
 	return nil
+}
+
+// batteryModeOf classifies one reading as charging, discharging or idle. The
+// BMS power decides when a BMS reports it; otherwise the inverter's battery
+// currents do. ok is false when the reading says nothing about the battery.
+func (e *Engine) batteryModeOf(r driver.Reading) (mode string, ok bool) {
+	if r.Source == metric.BMS {
+		power, has := r.Values[metric.BMSPower]
+		if !has || math.IsNaN(power) || math.IsInf(power, 0) {
+			return "", false
+		}
+		switch {
+		case power > metric.BatteryIdleWatts:
+			return CodeBatteryCharging, true
+		case power < -metric.BatteryIdleWatts:
+			return CodeBatteryDischarging, true
+		}
+		return CodeBatteryIdle, true
+	}
+	if _, hasBMS := e.bms[metric.BMSPower]; hasBMS {
+		return "", false
+	}
+	charge, hasCharge := r.Values[metric.InvBattCharge]
+	disch, hasDisch := r.Values[metric.InvBattDisch]
+	if !hasCharge && !hasDisch {
+		return "", false
+	}
+	switch {
+	case hasCharge && charge > 0.05:
+		return CodeBatteryCharging, true
+	case hasDisch && disch > 0.05:
+		return CodeBatteryDischarging, true
+	}
+	return CodeBatteryIdle, true
+}
+
+// observeBatteryModeLocked records one event each time the battery settles
+// into a different mode. A new mode must hold for the stabilize period first,
+// so the sensor flicker around zero does not produce messages. The first mode
+// seen after start only sets the baseline and is not announced.
+func (e *Engine) observeBatteryModeLocked(ctx context.Context, r driver.Reading, now time.Time) {
+	mode, ok := e.batteryModeOf(r)
+	if !ok {
+		return
+	}
+	if e.battMode == "" {
+		e.battMode = mode
+		return
+	}
+	if mode == e.battMode {
+		e.battNext = ""
+		return
+	}
+	if mode != e.battNext {
+		e.battNext, e.battSince = mode, now
+		return
+	}
+	if now.Sub(e.battSince) < LoadThresholds(ctx, e.db).Stabilize {
+		return
+	}
+	params := map[string]any{}
+	if soc, ok := e.soc(); ok {
+		params["soc"] = soc
+	}
+	if mode == CodeBatteryCharging {
+		if src := e.chargingSource(); src != "" {
+			params["source"] = src
+		}
+	}
+	if _, err := e.Record(ctx, RecordInput{Code: mode, At: e.battSince, Params: params}); err != nil {
+		e.log.Error("record battery mode", "code", mode, "err", err)
+	}
+	e.battMode, e.battNext = mode, ""
+}
+
+// chargingSource asks the status rules where the charge comes from, using the
+// latest inverter and BMS readings together.
+func (e *Engine) chargingSource() string {
+	values := make(map[metric.ID]float64, len(e.inverter)+len(e.bms))
+	for id, v := range e.inverter {
+		values[id] = v
+	}
+	for id, v := range e.bms {
+		values[id] = v
+	}
+	gp, ok := e.inverter[metric.GridPresent]
+	return status.ChargingSource(values, ok && gp != 0)
 }
 
 func (e *Engine) soc() (float64, bool) {

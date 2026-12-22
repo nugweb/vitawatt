@@ -223,10 +223,10 @@ func Analyze(in Input) Report {
 		r.BatterySOC = soc
 	}
 	if power, ok := values[metric.BMSPower]; ok {
-		if power > 0.5 {
+		if power > metric.BatteryIdleWatts {
 			r.BatteryCharging = true
 		}
-		if power < -0.5 {
+		if power < -metric.BatteryIdleWatts {
 			r.BatteryDischarging = true
 		}
 	} else {
@@ -348,12 +348,19 @@ func Analyze(in Input) Report {
 	return r
 }
 
-// chargingKey names the charging source only when the readings support it.
-// A BMS alone cannot tell solar from grid, so that case stays neutral.
-func chargingKey(values map[metric.ID]float64, gridPresent bool) string {
+// Charging sources reported by ChargingSource.
+const (
+	SourceSolar = "solar"
+	SourceGrid  = "grid"
+)
+
+// ChargingSource names where the battery charge comes from, or returns an
+// empty string when the readings do not support an answer. A BMS alone cannot
+// tell solar from grid, so that case stays neutral.
+func ChargingSource(values map[metric.ID]float64, gridPresent bool) string {
 	pv, ok := values[metric.PVPower]
 	if !ok {
-		return "status.ok_charging"
+		return ""
 	}
 	charge, ok := values[metric.BMSPower]
 	if !ok {
@@ -361,12 +368,22 @@ func chargingKey(values map[metric.ID]float64, gridPresent bool) string {
 	}
 	switch {
 	case pv > 1 && pv >= charge/2:
-		return "status.ok_charging_solar"
+		return SourceSolar
 	case gridPresent:
-		return "status.ok_charging_grid"
+		return SourceGrid
 	default:
-		return "status.ok_charging"
+		return ""
 	}
+}
+
+func chargingKey(values map[metric.ID]float64, gridPresent bool) string {
+	switch ChargingSource(values, gridPresent) {
+	case SourceSolar:
+		return "status.ok_charging_solar"
+	case SourceGrid:
+		return "status.ok_charging_grid"
+	}
+	return "status.ok_charging"
 }
 
 func valueAtLeast(values map[metric.ID]float64, id metric.ID, threshold float64) bool {

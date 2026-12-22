@@ -26,6 +26,16 @@ func Sentence(l i18n.Localizer, ev Event) string {
 	case CodeGridRestored:
 		args = append(args, "duration", l.Duration(eventDuration(l, ev)))
 		return l.T("events.code."+ev.Code, args...)
+	case CodeBatteryCharging, CodeBatteryDischarging, CodeBatteryIdle:
+		key := "events.code." + ev.Code
+		if src := strParam(ev.Params, "source"); ev.Code == CodeBatteryCharging && (src == "solar" || src == "grid") {
+			key += "_" + src
+		}
+		text := l.T(key, args...)
+		if soc, ok := toFloat(ev.Params["soc"]); ok {
+			text += " " + l.T("events.battery_state.soc", "soc", l.Quantity(soc, 0, "%"))
+		}
+		return text
 	case CodeBatteryLow:
 		args = append(args, "soc", l.Quantity(numParam(ev.Params, "soc"), 0, "%"))
 		return l.T("events.code."+ev.Code, args...)
@@ -38,7 +48,7 @@ func Sentence(l i18n.Localizer, ev Event) string {
 	case CodeInverterWarning, CodeBMSProtection:
 		return l.T("events.code."+ev.Code, args...)
 	case CodeCellImbalance:
-		args = append(args, "delta_v", l.Quantity(numParam(ev.Params, "delta_v"), 2, "V"))
+		args = append(args, "delta_v", l.Quantity(numParam(ev.Params, "delta_v")*1000, 0, "mV"))
 		return l.T("events.code."+ev.Code, args...)
 	case CodeHighTemp:
 		sensor := strParam(ev.Params, "sensor")

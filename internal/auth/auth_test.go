@@ -548,3 +548,63 @@ func TestCLIResetTokenSetsPasswordOnce(t *testing.T) {
 		t.Errorf("reused reset token error = %v", err)
 	}
 }
+
+func TestRememberedSessionOutlivesOrdinaryOne(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := newService(t, nil)
+	now := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	setupAdmin(t, svc, now)
+	login := func(remember bool) auth.LoginResult {
+		t.Helper()
+		res, err := svc.Login(ctx, auth.LoginInput{Username: "admin", Password: "correct horse battery", IP: "127.0.0.1", Remember: remember, Now: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	ordinary, remembered := login(false), login(true)
+	if ordinary.Session.Remember || !remembered.Session.Remember {
+		t.Fatalf("remember flags = %v/%v", ordinary.Session.Remember, remembered.Session.Remember)
+	}
+
+	// Two days idle: the ordinary session is gone, the remembered one lives on.
+	later := now.Add(48 * time.Hour)
+	if _, _, err := svc.ValidateSession(ctx, ordinary.Token, later); !errors.Is(err, auth.ErrInvalidSession) {
+		t.Errorf("ordinary session after 2 days: %v", err)
+	}
+	_, sess, err := svc.ValidateSession(ctx, remembered.Token, later)
+	if err != nil {
+		t.Fatalf("remembered session after 2 days: %v", err)
+	}
+	if !sess.Remember {
+		t.Error("remember flag lost on validation")
+	}
+
+	// Use keeps pushing the idle deadline out, but never past the absolute one.
+	for day := 3; day <= 89; day += 20 {
+		if _, _, err := svc.ValidateSession(ctx, remembered.Token, now.Add(time.Duration(day)*24*time.Hour)); err != nil {
+			t.Fatalf("remembered session on day %d: %v", day, err)
+		}
+	}
+	if _, _, err := svc.ValidateSession(ctx, remembered.Token, now.Add(91*24*time.Hour)); !errors.Is(err, auth.ErrInvalidSession) {
+		t.Errorf("remembered session should expire after 90 days: %v", err)
+	}
+
+	// An unused remembered session still lapses after 30 idle days.
+	idle := login(true)
+	if _, _, err := svc.ValidateSession(ctx, idle.Token, now.Add(31*24*time.Hour)); !errors.Is(err, auth.ErrInvalidSession) {
+		t.Errorf("idle remembered session: %v", err)
+	}
+}
+
+func TestSessionCookiePersistsOnlyWhenRemembered(t *testing.T) {
+	now := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	sess := auth.Session{ExpiresAt: now.Add(90 * 24 * time.Hour), Remember: true}
+	if c := auth.SessionCookie("tok", false, sess, now); c.MaxAge <= 0 || c.Expires.IsZero() {
+		t.Errorf("remembered cookie should persist: %+v", c)
+	}
+	sess.Remember = false
+	if c := auth.SessionCookie("tok", false, sess, now); c.MaxAge != 0 || !c.Expires.IsZero() || !c.HttpOnly {
+		t.Errorf("ordinary cookie should end with the browser session: %+v", c)
+	}
+}

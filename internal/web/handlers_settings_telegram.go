@@ -37,6 +37,8 @@ var telegramCategorySpecs = []struct {
 }{
 	{telegram.CategoryGrid, "settings.telegram.category.grid"},
 	{telegram.CategoryBattery, "settings.telegram.category.battery"},
+	{telegram.CategoryBatteryMode, "settings.telegram.category.battery_mode"},
+	{telegram.CategoryConnection, "settings.telegram.category.connection"},
 	{telegram.CategoryInverter, "settings.telegram.category.inverter"},
 	{telegram.CategoryBMS, "settings.telegram.category.bms"},
 	{telegram.CategoryTemperature, "settings.telegram.category.temperature"},

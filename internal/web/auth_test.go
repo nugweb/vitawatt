@@ -597,3 +597,39 @@ func TestResetPageAndForcedPasswordChange(t *testing.T) {
 		t.Errorf("account after password change = %d", rec.Code)
 	}
 }
+
+func TestLoginStaySignedInChoice(t *testing.T) {
+	h := newAuthHarness(t, auth.Options{})
+	h.setupAdmin()
+
+	page := h.request(http.MethodGet, "http://example.test/login", nil)
+	if body := page.Body.String(); !strings.Contains(body, `name="remember"`) || !strings.Contains(body, "Stay signed in") {
+		t.Errorf("login page lacks the stay-signed-in checkbox: %s", body)
+	}
+
+	login := func(remember bool) *http.Cookie {
+		form := url.Values{"username": {"admin"}, "password": {"correct horse battery"}}
+		if remember {
+			form.Set("remember", "true")
+		}
+		rec := h.request(http.MethodPost, "http://example.test/login", form)
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("login status = %d body=%s", rec.Code, rec.Body.String())
+		}
+		c := findCookie(rec, "vw_session")
+		if c == nil {
+			t.Fatal("login did not set a session cookie")
+		}
+		return c
+	}
+	if c := login(false); c.MaxAge != 0 || !c.Expires.IsZero() {
+		t.Errorf("ordinary login cookie should end with the browser session: %+v", c)
+	}
+	remembered := login(true)
+	if remembered.MaxAge < 80*24*3600 {
+		t.Errorf("remembered login cookie lasts %ds, want about 90 days", remembered.MaxAge)
+	}
+	if rec := h.request(http.MethodGet, "http://example.test/account", nil, remembered); rec.Code != http.StatusOK {
+		t.Errorf("remembered session rejected: %d", rec.Code)
+	}
+}

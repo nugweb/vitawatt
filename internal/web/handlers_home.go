@@ -429,9 +429,9 @@ func batteryCellDelta(values map[metric.ID]float64) (float64, bool) {
 }
 
 func batteryFlowText(l i18nLocalizer, value float64, decimals int, unit, scope string) string {
-	threshold := 0.5
+	threshold := metric.BatteryIdleWatts
 	if unit == "A" {
-		threshold = 0.05
+		threshold = metric.BatteryIdleAmperes
 	}
 	charging := value > threshold
 	discharging := value < -threshold
@@ -624,7 +624,7 @@ func buildHomeView(l i18n.Localizer, report status.Report, admin bool) homeView 
 
 	solarActive := pvOK && pv > 1
 	homeActive := loadOK && load > 1
-	battActive := battOK && math.Abs(battW) > 1
+	battActive := battOK && math.Abs(battW) > metric.BatteryIdleWatts
 	gridActive := gridOK && gridW > 1
 
 	solarLabel := ""

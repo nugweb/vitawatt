@@ -45,6 +45,15 @@ type Def struct {
 	Desc   string
 }
 
+// Battery idle band. A BMS reports pack current in 0.1 A steps and its current
+// sensor flickers between 0 and one step while nothing flows, so a battery only
+// counts as charging or discharging above these magnitudes. Display and status
+// code use them; stored samples and energy totals keep the raw readings.
+const (
+	BatteryIdleWatts   = 3.0
+	BatteryIdleAmperes = 0.1
+)
+
 // Inverter metrics.
 const (
 	GridVoltage     ID = "grid.voltage"

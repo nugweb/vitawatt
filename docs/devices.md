@@ -59,6 +59,7 @@ The report is safe to attach to a GitHub issue: device paths, MAC addresses, ser
 - Bluetooth adapter access goes through the host BlueZ D-Bus socket; the container never runs privileged.
 - The BMS accepts one BLE connection at a time. Disconnect phone or desktop apps before VitaWatt connects.
 - If another client holds the connection, the dashboard shows a specific "device in use" message with a hint to disconnect it, and the supervisor retries with backoff.
+- The BMS reports pack current in 0.1 A steps, and its sensor can flicker between 0 and one step (about 2 W) while the battery is at rest. The dashboard, status sentence and Telegram treat a battery as charging or discharging only above 3 W (0.1 A). Stored samples, charts and energy totals keep the raw readings.
 
 ## Reporting a new device
 

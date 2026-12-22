@@ -16,6 +16,11 @@
     {{ template "field" (dict "ID" "username" "Label" (.L.T "auth.login.username") "Type" "text") }}
     {{ template "field" (dict "ID" "password" "Label" (.L.T "auth.login.password") "Type" "password") }}
     {{ template "field" (dict "ID" "code" "Label" (.L.T "auth.login.code") "Hint" (.L.T "auth.login.code_hint") "Type" "text") }}
+    <label class="cluster" for="remember">
+      <input id="remember" name="remember" type="checkbox" value="true">
+      <span>{{ .L.T "auth.login.remember" }}</span>
+    </label>
+    <p class="field__hint">{{ .L.T "auth.login.remember_hint" }}</p>
     <button class="btn btn--primary" type="submit">{{ .L.T "auth.login.submit" }}</button>
   </form>
 </section>

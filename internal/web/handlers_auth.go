@@ -286,18 +286,24 @@ func (w *Web) handleSetupPost(wr http.ResponseWriter, r *http.Request) {
 		w.renderAuthPage(wr, r, http.StatusBadRequest, "setup", "auth.setup.title", map[string]any{"Token": token}, authErrorKey(err))
 		return
 	}
-	w.startSession(wr, r, user)
+	w.startSession(wr, r, user, false)
 	http.Redirect(wr, r, "/", http.StatusSeeOther)
 }
 
-func (w *Web) startSession(wr http.ResponseWriter, r *http.Request, user auth.User) {
-	token, sess, err := w.auth.NewSession(r.Context(), user, ClientIP(r), r.UserAgent(), time.Time{})
+// startSession replaces the browser's session. remember carries over a
+// "stay signed in" choice, for example across a password change.
+func (w *Web) startSession(wr http.ResponseWriter, r *http.Request, user auth.User, remember bool) {
+	newSession := w.auth.NewSession
+	if remember {
+		newSession = w.auth.NewRememberedSession
+	}
+	token, sess, err := newSession(r.Context(), user, ClientIP(r), r.UserAgent(), time.Time{})
 	if err != nil {
 		w.opts.Log.Error("create session", "err", err)
 		return
 	}
 	https := auth.RequestHTTPS(r)
-	http.SetCookie(wr, auth.NewSessionCookie(token, https, sess.ExpiresAt, w.auth.Now()))
+	http.SetCookie(wr, auth.SessionCookie(token, https, sess, w.auth.Now()))
 }
 
 func (w *Web) handleLoginGet(wr http.ResponseWriter, r *http.Request) {
@@ -334,6 +340,7 @@ func (w *Web) handleLoginPost(wr http.ResponseWriter, r *http.Request) {
 		IP:            ClientIP(r),
 		UserAgent:     r.UserAgent(),
 		ExistingToken: w.sessionToken(r),
+		Remember:      r.PostFormValue("remember") == "true",
 		Now:           time.Time{},
 	})
 	if err != nil {
@@ -346,7 +353,7 @@ func (w *Web) handleLoginPost(wr http.ResponseWriter, r *http.Request) {
 		return
 	}
 	https := auth.RequestHTTPS(r)
-	http.SetCookie(wr, auth.NewSessionCookie(res.Token, https, res.Session.ExpiresAt, w.auth.Now()))
+	http.SetCookie(wr, auth.SessionCookie(res.Token, https, res.Session, w.auth.Now()))
 	if res.Pending2FA {
 		http.Redirect(wr, r, "/account/2fa", http.StatusSeeOther)
 		return
@@ -450,7 +457,7 @@ func (w *Web) handlePasswordGet(wr http.ResponseWriter, r *http.Request, user au
 	w.renderAuthPage(wr, r, http.StatusOK, "account_password", "auth.password.title", map[string]any{"User": user}, "")
 }
 
-func (w *Web) handlePasswordPost(wr http.ResponseWriter, r *http.Request, user auth.User, _ auth.Session) {
+func (w *Web) handlePasswordPost(wr http.ResponseWriter, r *http.Request, user auth.User, sess auth.Session) {
 	if err := r.ParseForm(); err != nil {
 		w.renderAuthPage(wr, r, http.StatusBadRequest, "account_password", "auth.password.title", map[string]any{"User": user}, "error.bad_request")
 		return
@@ -471,7 +478,7 @@ func (w *Web) handlePasswordPost(wr http.ResponseWriter, r *http.Request, user a
 		w.renderError(wr, r, user, http.StatusInternalServerError, "error.internal")
 		return
 	}
-	w.startSession(wr, r, updated)
+	w.startSession(wr, r, updated, sess.Remember)
 	http.Redirect(wr, r, "/account?changed=1", http.StatusSeeOther)
 }
 

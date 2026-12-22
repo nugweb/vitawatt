@@ -39,6 +39,8 @@ const (
 	sessionCookieHTTP        = "vw_session"
 	defaultIdleTimeout       = 30 * time.Minute
 	defaultAbsoluteTimeout   = 12 * time.Hour
+	defaultRememberIdle      = 30 * 24 * time.Hour
+	defaultRememberAbsolute  = 90 * 24 * time.Hour
 	defaultSetupTTL          = 24 * time.Hour
 	defaultResetTTL          = 24 * time.Hour
 )
@@ -76,9 +78,13 @@ type Options struct {
 	Sleep           func(context.Context, time.Duration) bool
 	IdleTimeout     time.Duration
 	AbsoluteTimeout time.Duration
-	SetupTTL        time.Duration
-	ResetTTL        time.Duration
-	RateLimit       RateLimitOptions
+	// RememberIdleTimeout and RememberAbsoluteTimeout apply to sessions
+	// created with "stay signed in".
+	RememberIdleTimeout     time.Duration
+	RememberAbsoluteTimeout time.Duration
+	SetupTTL                time.Duration
+	ResetTTL                time.Duration
+	RateLimit               RateLimitOptions
 }
 
 // Service is the authentication and user-management API.
@@ -102,6 +108,12 @@ func NewService(db *store.DB, opt Options) *Service {
 	}
 	if opt.AbsoluteTimeout <= 0 {
 		opt.AbsoluteTimeout = defaultAbsoluteTimeout
+	}
+	if opt.RememberIdleTimeout <= 0 {
+		opt.RememberIdleTimeout = defaultRememberIdle
+	}
+	if opt.RememberAbsoluteTimeout <= 0 {
+		opt.RememberAbsoluteTimeout = defaultRememberAbsolute
 	}
 	if opt.SetupTTL <= 0 {
 		opt.SetupTTL = defaultSetupTTL

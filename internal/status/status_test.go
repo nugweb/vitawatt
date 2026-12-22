@@ -121,6 +121,39 @@ func TestChargingStatusNamesOnlyAKnownSource(t *testing.T) {
 	}
 }
 
+// A BMS flickers between 0 and one 0.1 A step while nothing flows; that noise
+// must not read as charging or discharging.
+func TestBatteryIdleBand(t *testing.T) {
+	now := time.Date(2026, 12, 23, 3, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name        string
+		power       float64
+		charging    bool
+		discharging bool
+	}{
+		{"zero", 0, false, false},
+		{"one current step", 2, false, false},
+		{"one current step negative", -2, false, false},
+		{"edge", metric.BatteryIdleWatts, false, false},
+		{"two steps", 5, true, false},
+		{"two steps negative", -5, false, true},
+		{"real load", -124, false, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			report := status.Analyze(status.Input{Now: now,
+				Values: map[metric.ID]float64{metric.BMSPower: tc.power, metric.BMSSOC: 31},
+				Devices: []status.Device{
+					{ID: "bms", Source: metric.BMS, State: driver.StateConnected, LastSuccess: now},
+				}})
+			if report.BatteryCharging != tc.charging || report.BatteryDischarging != tc.discharging {
+				t.Fatalf("power %v: charging=%v discharging=%v, want %v/%v",
+					tc.power, report.BatteryCharging, report.BatteryDischarging, tc.charging, tc.discharging)
+			}
+		})
+	}
+}
+
 func renderCondition(b *i18n.Bundle, lang string, c status.Condition) string {
 	args := make([]any, 0, len(c.Params)*2)
 	for k, v := range c.Params {

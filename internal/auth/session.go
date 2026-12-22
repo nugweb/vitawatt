@@ -23,6 +23,7 @@ type Session struct {
 	IP         string
 	UserAgent  string
 	Limited    bool // true when the user still has to enroll in required 2FA
+	Remember   bool // created with "stay signed in": longer idle and absolute lifetime
 }
 
 // LoginInput carries the credentials of one login attempt.
@@ -33,6 +34,7 @@ type LoginInput struct {
 	IP            string
 	UserAgent     string
 	ExistingToken string // an old session cookie to rotate away on success
+	Remember      bool   // keep the session for the long "stay signed in" lifetime
 	Now           time.Time
 }
 
@@ -120,7 +122,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginResult, error)
 		}
 	}
 
-	token, sess, err := s.createSession(ctx, rec.User, ip, in.UserAgent, pending2FA, now)
+	token, sess, err := s.createSession(ctx, rec.User, ip, in.UserAgent, pending2FA, in.Remember, now)
 	if err != nil {
 		return LoginResult{}, err
 	}
@@ -154,25 +156,41 @@ func (s *Service) rotateExistingSession(ctx context.Context, token string, user 
 // user, for example right after setup or a password change.
 func (s *Service) NewSession(ctx context.Context, user User, ip, userAgent string, now time.Time) (string, Session, error) {
 	now = s.nowOr(now)
-	return s.createSession(ctx, user, ip, userAgent, false, now)
+	return s.createSession(ctx, user, ip, userAgent, false, false, now)
 }
 
-func (s *Service) createSession(ctx context.Context, user User, ip, userAgent string, limited bool, now time.Time) (string, Session, error) {
+// NewRememberedSession is NewSession for a user who chose to stay signed in,
+// for example when a password change replaces a remembered session.
+func (s *Service) NewRememberedSession(ctx context.Context, user User, ip, userAgent string, now time.Time) (string, Session, error) {
+	now = s.nowOr(now)
+	return s.createSession(ctx, user, ip, userAgent, false, true, now)
+}
+
+func (s *Service) createSession(ctx context.Context, user User, ip, userAgent string, limited, remember bool, now time.Time) (string, Session, error) {
 	token, err := randomToken()
 	if err != nil {
 		return "", Session{}, err
 	}
-	idleUntil := now.Add(s.opt.IdleTimeout)
+	idleUntil := now.Add(s.idleTimeout(remember))
 	expiresAt := now.Add(s.opt.AbsoluteTimeout)
-	limitedInt := 0
+	if remember {
+		expiresAt = now.Add(s.opt.RememberAbsoluteTimeout)
+	}
+	if idleUntil.After(expiresAt) {
+		idleUntil = expiresAt
+	}
+	limitedInt, rememberInt := 0, 0
 	if limited {
 		limitedInt = 1
 	}
+	if remember {
+		rememberInt = 1
+	}
 	res, err := s.db.ExecContext(ctx, `
-		INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, remember)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		hashToken(token), user.ID, formatTime(now), formatTime(now), formatTime(idleUntil), formatTime(expiresAt),
-		ip, truncate(userAgent, 300), limitedInt)
+		ip, truncate(userAgent, 300), limitedInt, rememberInt)
 	if err != nil {
 		return "", Session{}, fmt.Errorf("auth: create session: %w", err)
 	}
@@ -180,13 +198,20 @@ func (s *Service) createSession(ctx context.Context, user User, ip, userAgent st
 	sess := Session{
 		ID: id, UserID: user.ID, CreatedAt: now, LastSeenAt: now,
 		IdleUntil: idleUntil, ExpiresAt: expiresAt, IP: ip,
-		UserAgent: truncate(userAgent, 300), Limited: limited,
+		UserAgent: truncate(userAgent, 300), Limited: limited, Remember: remember,
 	}
 	if err := Audit(ctx, s.db, AuditEntry{At: now, Event: EventSessionCreated, UserID: user.ID, Username: user.Username, IP: ip,
 		Detail: fmt.Sprintf("session %d", id)}); err != nil {
 		return "", Session{}, err
 	}
 	return token, sess, nil
+}
+
+func (s *Service) idleTimeout(remember bool) time.Duration {
+	if remember {
+		return s.opt.RememberIdleTimeout
+	}
+	return s.opt.IdleTimeout
 }
 
 func truncate(s string, n int) string {
@@ -204,10 +229,11 @@ func scanSession(sc rowScanner) (Session, error) {
 		idle      string
 		expires   string
 		limited   int
+		remember  int
 		revokedAt sql.NullString
 	)
 	if err := sc.Scan(&sess.ID, &sess.UserID, &created, &lastSeen, &idle, &expires,
-		&sess.IP, &sess.UserAgent, &limited, &revokedAt); err != nil {
+		&sess.IP, &sess.UserAgent, &limited, &remember, &revokedAt); err != nil {
 		return Session{}, err
 	}
 	if revokedAt.Valid && revokedAt.String != "" {
@@ -227,6 +253,7 @@ func scanSession(sc rowScanner) (Session, error) {
 		return Session{}, ErrInvalidSession
 	}
 	sess.Limited = limited != 0
+	sess.Remember = remember != 0
 	return sess, nil
 }
 
@@ -238,7 +265,7 @@ func (s *Service) ValidateSession(ctx context.Context, token string, now time.Ti
 		return User{}, Session{}, ErrInvalidSession
 	}
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, revoked_at
+		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, remember, revoked_at
 		FROM sessions WHERE token_hash = ?`, hashToken(token))
 	sess, err := scanSession(row)
 	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, ErrInvalidSession) {
@@ -257,7 +284,7 @@ func (s *Service) ValidateSession(ctx context.Context, token string, now time.Ti
 	if err != nil {
 		return User{}, Session{}, err
 	}
-	idleUntil := now.Add(s.opt.IdleTimeout)
+	idleUntil := now.Add(s.idleTimeout(sess.Remember))
 	if idleUntil.After(sess.ExpiresAt) {
 		idleUntil = sess.ExpiresAt
 	}
@@ -279,7 +306,7 @@ func (s *Service) RevokeSessionByToken(ctx context.Context, token string, now ti
 	}
 	var sess Session
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, revoked_at
+		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, remember, revoked_at
 		FROM sessions WHERE token_hash = ?`, hashToken(token))
 	sess, err := scanSession(row)
 	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, ErrInvalidSession) {
@@ -320,7 +347,7 @@ func (s *Service) RevokeSessionByID(ctx context.Context, actor User, sessionID i
 func (s *Service) ListSessions(ctx context.Context, userID int64, now time.Time) ([]Session, error) {
 	now = s.nowOr(now)
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, revoked_at
+		SELECT id, user_id, created_at, last_seen_at, idle_until, expires_at, ip, user_agent, limited, remember, revoked_at
 		FROM sessions WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC, id DESC`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("auth: list sessions: %w", err)
@@ -387,6 +414,18 @@ func NewSessionCookie(token string, https bool, expires, now time.Time) *http.Co
 		Secure:   https,
 		SameSite: http.SameSiteLaxMode,
 	}
+}
+
+// SessionCookie builds the cookie for sess. A remembered session gets a
+// persistent cookie that lasts as long as the session; any other session gets a
+// browser-session cookie that goes away when the browser closes.
+func SessionCookie(token string, https bool, sess Session, now time.Time) *http.Cookie {
+	c := NewSessionCookie(token, https, sess.ExpiresAt, now)
+	if !sess.Remember {
+		c.Expires = time.Time{}
+		c.MaxAge = 0
+	}
+	return c
 }
 
 // ClearSessionCookie expires the session cookie.

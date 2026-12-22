@@ -589,7 +589,9 @@ func shouldNotifyEvent(ev events.Event) bool {
 	if CategoryForEvent(ev.Code) == "" {
 		return false
 	}
-	if ev.Code == events.CodeGridRestored || ev.Code == events.CodeDeviceConnected {
+	switch ev.Code {
+	case events.CodeGridRestored, events.CodeDeviceConnected,
+		events.CodeBatteryCharging, events.CodeBatteryDischarging, events.CodeBatteryIdle:
 		return true
 	}
 	return ev.Ongoing()
@@ -610,7 +612,7 @@ func (b *Bot) NotifyEvent(ctx context.Context, ev events.Event) error {
 			continue
 		}
 		l := b.localizer(chat.Language)
-		text := events.Sentence(l, ev)
+		text := events.Sentence(l, ev) + "\n\n" + l.T("telegram.action."+ev.Code)
 		if err := b.client.SendMessage(ctx, chat.ChatID, text); err != nil {
 			errs = append(errs, err)
 		}
