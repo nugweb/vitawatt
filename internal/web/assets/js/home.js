@@ -105,6 +105,14 @@
         setText(el.querySelector('[data-field="value"]'), card.value);
         setText(el.querySelector('[data-field="unit"]'), card.unit);
         setText(el.querySelector('[data-field="caption"]'), card.caption);
+        var runtime = el.querySelector('[data-field="runtime"]');
+        if (runtime) {
+          setText(runtime, card.runtime || "");
+          runtime.hidden = !card.runtime;
+        }
+        (card.fields || []).forEach(function (field) {
+          setText(el.querySelector('[data-field="' + field.key + '"]'), field.value);
+        });
       });
       updateFlow(data.flow);
     }

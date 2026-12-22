@@ -89,8 +89,8 @@ func TestHomeWithSimulatorShowsStatusFlowCardsAndDemo(t *testing.T) {
 	for _, want := range []string{
 		`lang="en"`, "Demo mode", "simulated data",
 		`data-card="solar"`, `data-card="load"`, `data-card="battery"`, `data-card="grid"`,
-		`data-status`, "flow-edge", `<svg class="flow flow--wide" viewBox="0 0 540 340" role="img" aria-labelledby="flow-title flow-desc">`,
-		`<svg class="flow flow--narrow" viewBox="0 0 280 450" role="img" aria-labelledby="flow-title-narrow flow-desc-narrow">`,
+		`data-status`, "flow-edge", `<svg class="flow flow--wide" viewBox="0 0 540 340" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="flow-title flow-desc">`,
+		`<svg class="flow flow--narrow" viewBox="0 0 280 450" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="flow-title-narrow flow-desc-narrow">`,
 		"<title id=\"flow-title\">Energy flow</title>", "<desc id=\"flow-desc\">Energy flow:",
 		"Today: 5.00 kWh. Solar covered 50% of home use today.",
 		"Charging.", "Inverter mode:", "Running on solar and battery",

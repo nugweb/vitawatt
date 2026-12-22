@@ -27,8 +27,16 @@ type batteryStatView struct {
 	Value string
 }
 
+type batteryNowView struct {
+	HasSOC bool
+	SOC    string
+	Status string
+	Rows   []batteryStatView
+}
+
 type batteryView struct {
 	HasBattery        bool
+	Now               batteryNowView
 	HasCells          bool
 	CellsSummary      string
 	DeltaSentence     string
@@ -158,6 +166,63 @@ func buildBatteryView(l i18nLocalizer, values map[metric.ID]float64, _ time.Time
 			metric.BMSTempMOSFET, metric.BMSTempBalancer, metric.BMSTempPack1, metric.BMSTempPack2:
 			v.HasBattery = true
 		}
+	}
+
+	if soc, ok := values[metric.BMSSOC]; ok {
+		v.Now.HasSOC = true
+		v.Now.SOC = l.Number(soc, 0)
+	}
+	power, hasPower := values[metric.BMSPower]
+	current, hasCurrent := values[metric.BMSCurrent]
+	charging, discharging := false, false
+	switch {
+	case hasPower:
+		charging = power > 0.5
+		discharging = power < -0.5
+	case hasCurrent:
+		charging = current > 0.05
+		discharging = current < -0.05
+	default:
+		if charge, ok := values[metric.InvBattCharge]; ok && charge > 0.05 {
+			charging = true
+		}
+		if disch, ok := values[metric.InvBattDisch]; ok && disch > 0.05 {
+			discharging = true
+		}
+	}
+	switch {
+	case charging:
+		v.Now.Status = l.T("battery.now.status_charging")
+	case discharging:
+		v.Now.Status = l.T("battery.now.status_discharging")
+	case v.Now.HasSOC || hasPower || hasCurrent:
+		v.Now.Status = l.T("battery.now.status_idle")
+	}
+	if voltage, ok := values[metric.BMSVoltage]; ok {
+		v.Now.Rows = append(v.Now.Rows, batteryStatView{
+			Label: l.T("battery.now.voltage"), Value: l.Quantity(voltage, 2, "V"),
+		})
+	}
+	if hasPower {
+		v.Now.Rows = append(v.Now.Rows, batteryStatView{
+			Label: l.T("battery.now.power"),
+			Value: batteryFlowText(l, power, 0, "W", "battery"),
+		})
+	} else if hasCurrent {
+		v.Now.Rows = append(v.Now.Rows, batteryStatView{
+			Label: l.T("battery.now.current"),
+			Value: batteryFlowText(l, current, 1, "A", "battery"),
+		})
+	}
+	if remaining, ok := values[metric.BMSRemainingAh]; ok {
+		remainingText := l.Quantity(remaining, 1, "Ah")
+		if capacity, capOK := values[metric.BMSCapacityAh]; capOK {
+			remainingText = l.T("battery.now.remaining_of",
+				"remaining", remainingText, "capacity", l.Quantity(capacity, 0, "Ah"))
+		}
+		v.Now.Rows = append(v.Now.Rows, batteryStatView{
+			Label: l.T("battery.now.remaining"), Value: remainingText,
+		})
 	}
 
 	type cell struct {

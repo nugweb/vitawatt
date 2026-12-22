@@ -15,15 +15,30 @@ import (
 	"github.com/nugweb/vitawatt/internal/status"
 )
 
+type cardFieldView struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
 type cardView struct {
-	Kind    string `json:"kind"`
-	Icon    string `json:"icon"`
-	Title   string `json:"title"`
-	Value   string `json:"value"`
-	Unit    string `json:"unit"`
-	Caption string `json:"caption"`
-	Term    string `json:"term,omitempty"`
-	ID      string `json:"id"`
+	Kind    string          `json:"kind"`
+	Icon    string          `json:"icon"`
+	Title   string          `json:"title"`
+	Value   string          `json:"value"`
+	Unit    string          `json:"unit"`
+	Caption string          `json:"caption"`
+	Term    string          `json:"term,omitempty"`
+	ID      string          `json:"id"`
+	Runtime string          `json:"runtime,omitempty"`
+	Fields  []cardFieldView `json:"fields,omitempty"`
+}
+
+type notConnectedView struct {
+	Kind       string `json:"kind"`
+	Icon       string `json:"icon"`
+	Title      string `json:"title"`
+	ActionHref string `json:"-"`
 }
 
 type flowEdgeView struct {
@@ -36,12 +51,14 @@ type flowEdgeView struct {
 }
 
 type flowView struct {
-	Title string       `json:"title"`
-	Alt   string       `json:"alt"`
-	Solar flowEdgeView `json:"solar"`
-	Home  flowEdgeView `json:"home"`
-	Batt  flowEdgeView `json:"battery"`
-	Grid  flowEdgeView `json:"grid"`
+	Title         string       `json:"title"`
+	Alt           string       `json:"alt"`
+	Solar         flowEdgeView `json:"solar"`
+	Home          flowEdgeView `json:"home"`
+	Batt          flowEdgeView `json:"battery"`
+	Grid          flowEdgeView `json:"grid"`
+	InverterKnown bool         `json:"inverter_known"`
+	BattKnown     bool         `json:"battery_known"`
 }
 
 type deviceStatusView struct {
@@ -67,6 +84,7 @@ type homeView struct {
 	CanSetup      bool               `json:"-"`
 	Flow          flowView           `json:"flow"`
 	Cards         []cardView         `json:"cards"`
+	Unconnected   []notConnectedView `json:"unconnected,omitempty"`
 	Devices       []deviceStatusView `json:"devices"`
 }
 
@@ -108,7 +126,8 @@ func (w *Web) renderHome(wr http.ResponseWriter, r *http.Request, user auth.User
 	p.Current = "home"
 	p.Nav = buildNav(w.navItems(p.L, user.IsAdmin()))
 	p.Scripts = []string{"js/home.js"}
-	view := buildHomeView(p.L, report)
+	p.MainClass = "main--home"
+	view := buildHomeView(p.L, report, user.IsAdmin())
 	view.CanSetup = user.IsAdmin()
 	p.Data = view
 	if report.Demo {
@@ -164,7 +183,7 @@ func (w *Web) handleHomeStream(wr http.ResponseWriter, r *http.Request) {
 			return true
 		}
 		p := w.r.NewPage(r, w.opts.Location, "")
-		view := buildHomeView(p.L, report)
+		view := buildHomeView(p.L, report, currentRouteIdentity(r).user.IsAdmin())
 		raw, err := json.Marshal(view)
 		if err != nil {
 			w.opts.Log.Error("home stream marshal", "err", err)
@@ -331,7 +350,110 @@ func buildDeviceStatuses(l i18n.Localizer, report status.Report) []deviceStatusV
 	return out
 }
 
-func buildHomeView(l i18n.Localizer, report status.Report) homeView {
+func hasInverterData(values map[metric.ID]float64) bool {
+	for _, id := range []metric.ID{
+		metric.GridVoltage, metric.GridFrequency, metric.GridPresent,
+		metric.OutputVoltage, metric.OutputFrequency, metric.OutputPower,
+		metric.OutputApparent, metric.OutputLoad, metric.PVVoltage,
+		metric.PVCurrent, metric.PVPower, metric.InvBattVoltage,
+		metric.InvBattCharge, metric.InvBattDisch, metric.InvBattSOC,
+		metric.InvTemperature, metric.InvMode, metric.InvWarnings, metric.InvFaultCode,
+	} {
+		if _, ok := values[id]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func hasBatteryData(values map[metric.ID]float64) bool {
+	for id := range values {
+		if _, ok := metric.CellNumber(id); ok {
+			return true
+		}
+	}
+	for _, id := range []metric.ID{
+		metric.BMSSOC, metric.BMSVoltage, metric.BMSCurrent, metric.BMSPower,
+		metric.BMSSOH, metric.BMSRemainingAh, metric.BMSCapacityAh, metric.BMSCycles,
+		metric.BMSCellDelta, metric.BMSTempMOSFET, metric.BMSTempBalancer,
+		metric.BMSTempPack1, metric.BMSTempPack2,
+	} {
+		if _, ok := values[id]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func batteryMaxTemp(values map[metric.ID]float64) (float64, bool) {
+	var max float64
+	found := false
+	for _, id := range []metric.ID{
+		metric.BMSTempMOSFET, metric.BMSTempPack1, metric.BMSTempPack2, metric.BMSTempBalancer,
+	} {
+		if v, ok := values[id]; ok {
+			if !found || v > max {
+				max = v
+				found = true
+			}
+		}
+	}
+	return max, found
+}
+
+func batteryCellDelta(values map[metric.ID]float64) (float64, bool) {
+	if delta, ok := values[metric.BMSCellDelta]; ok {
+		return delta, true
+	}
+	minV, maxV := 0.0, 0.0
+	found := false
+	for id, v := range values {
+		if _, ok := metric.CellNumber(id); !ok {
+			continue
+		}
+		if !found {
+			minV, maxV, found = v, v, true
+			continue
+		}
+		if v < minV {
+			minV = v
+		}
+		if v > maxV {
+			maxV = v
+		}
+	}
+	if !found {
+		return 0, false
+	}
+	return maxV - minV, true
+}
+
+func batteryFlowText(l i18nLocalizer, value float64, decimals int, unit, scope string) string {
+	threshold := 0.5
+	if unit == "A" {
+		threshold = 0.05
+	}
+	charging := value > threshold
+	discharging := value < -threshold
+	if discharging {
+		value = -value
+	}
+	formatted := l.Quantity(value, decimals, unit)
+	switch {
+	case charging && scope == "battery":
+		return l.T("battery.now.charging_power", "value", formatted)
+	case charging:
+		return l.T("home.card.power_charging", "value", formatted)
+	case discharging && scope == "battery":
+		return l.T("battery.now.discharging_power", "value", formatted)
+	case discharging:
+		return l.T("home.card.power_discharging", "value", formatted)
+	default:
+		return l.Quantity(value, decimals, unit)
+	}
+}
+
+func buildHomeView(l i18n.Localizer, report status.Report, admin bool) homeView {
 	v := homeView{
 		ConditionText: localizeCondition(l, report.Condition),
 		StatusLevel:   string(report.Condition.Level),
@@ -346,8 +468,15 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 		Devices:       buildDeviceStatuses(l, report),
 	}
 
+	pv, pvOK := report.Value(metric.PVPower)
+	load, loadOK := report.Value(metric.OutputPower)
+	voltage, voltageOK := report.Value(metric.BMSVoltage)
+	if !voltageOK {
+		voltage, voltageOK = report.Value(metric.InvBattVoltage)
+	}
+
 	// Cards are only built for metrics the drivers actually reported.
-	if pv, ok := report.Value(metric.PVPower); ok {
+	if pvOK {
 		caption := l.T("home.card.today_unavailable")
 		if report.Production.Available {
 			caption = l.T("home.card.today_solar", "energy", l.Energy(report.Production.Wh))
@@ -360,7 +489,7 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 			Value: l.Number(pv, 0), Unit: "W", Caption: caption, Term: "watt", ID: "card-solar",
 		})
 	}
-	if load, ok := report.Value(metric.OutputPower); ok {
+	if loadOK {
 		caption := l.T("home.card.today_unavailable")
 		if report.Consumption.Available {
 			caption = l.T("home.card.today_home", "energy", l.Energy(report.Consumption.Wh))
@@ -370,29 +499,62 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 			Value: l.Number(load, 0), Unit: "W", Caption: caption, Term: "watt", ID: "card-home",
 		})
 	}
-	if report.SOCKnown {
+	batteryKnown := report.SOCKnown || voltageOK || hasBatteryData(report.Values)
+	if batteryKnown {
 		icon := "battery-full"
-		state := l.T("home.card.battery_idle")
+		statusKey := "home.card.battery_idle"
 		switch {
 		case report.BatteryCharging:
 			icon = "battery-charging"
-			state = l.T("home.card.battery_charging")
+			statusKey = "home.card.battery_charging"
 		case report.BatteryDischarging:
 			icon = "battery-low"
-			state = l.T("home.card.battery_discharging")
+			statusKey = "home.card.battery_discharging"
 		}
-		caption := state
-		if report.BatteryDischarging {
-			runtime := l.T("home.card.battery_runtime_unknown")
-			if report.RuntimeKnown {
-				runtime = l.T("home.card.battery_runtime", "duration", l.Duration(report.Runtime))
-			}
-			caption = state + " " + runtime
+		caption := l.T(statusKey)
+		runtimeText := ""
+		if report.BatteryDischarging && report.RuntimeKnown {
+			runtimeText = l.T("home.card.battery_runtime", "duration", l.Duration(report.Runtime))
+		}
+		value := l.Number(voltage, 2)
+		unit := "V"
+		term := "volt"
+		if report.SOCKnown {
+			value = l.Number(report.BatterySOC, 0)
+			unit = "%"
+			term = "soc"
+		}
+		fields := make([]cardFieldView, 0, 4)
+		if report.SOCKnown && voltageOK {
+			fields = append(fields, cardFieldView{
+				Key: "voltage", Label: l.T("home.card.voltage"), Value: l.Quantity(voltage, 2, "V"),
+			})
+		}
+		if power, ok := report.Value(metric.BMSPower); ok {
+			fields = append(fields, cardFieldView{
+				Key: "power", Label: l.T("home.card.power"),
+				Value: batteryFlowText(l, power, 0, "W", "home"),
+			})
+		} else if current, ok := report.Value(metric.BMSCurrent); ok {
+			fields = append(fields, cardFieldView{
+				Key: "power", Label: l.T("home.card.current"),
+				Value: batteryFlowText(l, current, 1, "A", "home"),
+			})
+		}
+		if maxTemp, ok := batteryMaxTemp(report.Values); ok {
+			fields = append(fields, cardFieldView{
+				Key: "temp", Label: l.T("home.card.temp_max"), Value: l.Quantity(maxTemp, 1, "°C"),
+			})
+		}
+		if delta, ok := batteryCellDelta(report.Values); ok {
+			fields = append(fields, cardFieldView{
+				Key: "cell_delta", Label: l.T("home.card.cell_delta"), Value: l.Quantity(delta, 3, "V"),
+			})
 		}
 		v.Cards = append(v.Cards, cardView{
 			Kind: "battery", Icon: icon, Title: l.T("home.card.battery"),
-			Value: l.Number(report.BatterySOC, 0), Unit: "%",
-			Caption: caption, Term: "soc", ID: "card-battery",
+			Value: value, Unit: unit, Caption: caption, Term: term, ID: "card-battery",
+			Runtime: runtimeText, Fields: fields,
 		})
 	}
 	if report.GridPresentKnown || report.ModeKnown {
@@ -414,10 +576,29 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 		})
 	}
 
+	inverterKnown := hasInverterData(report.Values)
+	actionHref := ""
+	if admin {
+		actionHref = "/settings#settings-devices-heading"
+	}
+	if !pvOK {
+		v.Unconnected = append(v.Unconnected, notConnectedView{
+			Kind: "solar", Icon: "sun", Title: l.T("home.card.solar"), ActionHref: actionHref,
+		})
+	}
+	if !inverterKnown {
+		v.Unconnected = append(v.Unconnected, notConnectedView{
+			Kind: "inverter", Icon: "gauge", Title: l.T("home.flow.inverter"), ActionHref: actionHref,
+		})
+	}
+	if !report.GridPresentKnown {
+		v.Unconnected = append(v.Unconnected, notConnectedView{
+			Kind: "grid", Icon: "plug", Title: l.T("home.card.grid"), ActionHref: actionHref,
+		})
+	}
+
 	// Flow diagram. Each edge carries its own translated label plus the visual
 	// encoding (width and animation rate) derived from the current power.
-	pv, pvOK := report.Value(metric.PVPower)
-	load, loadOK := report.Value(metric.OutputPower)
 	var battW float64
 	battOK := false
 	if bp, ok := report.Value(metric.BMSPower); ok {
@@ -482,12 +663,14 @@ func buildHomeView(l i18n.Localizer, report status.Report) homeView {
 		}
 	}
 	v.Flow = flowView{
-		Title: l.T("home.flow.title"),
-		Alt:   l.T("home.flow.alt_prefix", "parts", strings.Join(parts, ", ")),
-		Solar: flowEdgeView{Known: pvOK, Active: solarActive, Width: edgeWidth(solarActive, pv), Rate: edgeRate(pv), Label: solarLabel},
-		Home:  flowEdgeView{Known: loadOK, Active: homeActive, Width: edgeWidth(homeActive, load), Rate: edgeRate(load), Label: homeLabel},
-		Batt:  flowEdgeView{Known: battOK, Active: battActive, Width: edgeWidth(battActive, battW), Rate: edgeRate(math.Abs(battW)), Reverse: battW < 0, Label: battLabel},
-		Grid:  flowEdgeView{Known: gridKnown, Active: gridActive, Width: edgeWidth(gridActive, gridW), Rate: edgeRate(gridW), Label: gridLabel},
+		Title:         l.T("home.flow.title"),
+		Alt:           l.T("home.flow.alt_prefix", "parts", strings.Join(parts, ", ")),
+		Solar:         flowEdgeView{Known: pvOK, Active: solarActive, Width: edgeWidth(solarActive, pv), Rate: edgeRate(pv), Label: solarLabel},
+		Home:          flowEdgeView{Known: loadOK, Active: homeActive, Width: edgeWidth(homeActive, load), Rate: edgeRate(load), Label: homeLabel},
+		Batt:          flowEdgeView{Known: battOK, Active: battActive, Width: edgeWidth(battActive, battW), Rate: edgeRate(math.Abs(battW)), Reverse: battW < 0, Label: battLabel},
+		Grid:          flowEdgeView{Known: gridKnown, Active: gridActive, Width: edgeWidth(gridActive, gridW), Rate: edgeRate(gridW), Label: gridLabel},
+		InverterKnown: inverterKnown,
+		BattKnown:     batteryKnown,
 	}
 	return v
 }

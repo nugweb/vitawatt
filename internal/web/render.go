@@ -36,16 +36,17 @@ type PageUser struct {
 
 // Page is everything the layout needs to render one page.
 type Page struct {
-	Title   string // already translated
-	L       i18n.Localizer
-	Theme   string // "light", "dark" or "" for the system setting
-	Nav     Nav
-	User    *PageUser // set on signed-in pages; nil on login, setup and reset
-	Current string
-	Banners []Banner
-	CSRF    string
-	Scripts []string
-	Data    any
+	Title     string // already translated
+	L         i18n.Localizer
+	Theme     string // "light", "dark" or "" for the system setting
+	Nav       Nav
+	User      *PageUser // set on signed-in pages; nil on login, setup and reset
+	Current   string
+	Banners   []Banner
+	CSRF      string
+	Scripts   []string
+	Data      any
+	MainClass string
 }
 
 func newPageUser(l i18n.Localizer, u auth.User) *PageUser {

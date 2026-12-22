@@ -8,6 +8,21 @@
   {{- if not .Data.HasBattery }}
   {{ template "state" (dict "Kind" "empty" "Icon" "battery-low" "Title" (.L.T "battery.empty_title") "Body" (.L.T "battery.empty_body")) }}
   {{- else }}
+    <section class="card stack battery-now" aria-labelledby="battery-now-heading">
+      <h2 id="battery-now-heading">{{ .L.T "battery.now.heading" }}</h2>
+      {{- if .Data.Now.HasSOC }}
+      <p class="stat__value"><span class="sr-only">{{ .L.T "battery.now.soc" }}: </span><span class="num" data-field="soc">{{ .Data.Now.SOC }}</span><span class="stat__unit">%</span></p>
+      {{- end }}
+      {{- if .Data.Now.Status }}<p class="stat__caption" data-field="status">{{ .Data.Now.Status }}</p>{{ end }}
+      {{- if .Data.Now.Rows }}
+      <ul class="stat-list">
+        {{- range .Data.Now.Rows }}
+        <li class="stat-row"><span class="stat-row__label">{{ .Label }}</span><span class="num">{{ .Value }}</span></li>
+        {{- end }}
+      </ul>
+      {{- end }}
+    </section>
+
     {{- if .Data.HasCells }}
     <section class="card stack" aria-labelledby="battery-cells-heading">
       <h2 id="battery-cells-heading">{{ .L.T "battery.cells_heading" }}</h2>

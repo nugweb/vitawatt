@@ -87,7 +87,7 @@
       </div>
     </nav>
     {{- end }}
-    <main id="main" class="main">
+    <main id="main" class="main{{ with .MainClass }} {{ . }}{{ end }}">
       {{- if .Banners }}
       <div class="stack">
         {{- range .Banners }}{{ template "banner" . }}{{ end }}
