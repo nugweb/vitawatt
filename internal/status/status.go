@@ -337,7 +337,7 @@ func Analyze(in Input) Report {
 	case len(values) == 0:
 		r.Condition = Condition{Level: LevelWarn, Icon: "clock", Key: "status.no_data"}
 	case r.BatteryCharging:
-		r.Condition = Condition{Level: LevelOK, Icon: "circle-check", Key: "status.ok_charging"}
+		r.Condition = Condition{Level: LevelOK, Icon: "circle-check", Key: chargingKey(values, r.GridPresent)}
 	case r.BatteryDischarging || (hasMode && int(math.Round(mode)) == metric.ModeBattery):
 		r.Condition = Condition{Level: LevelOK, Icon: "circle-check", Key: "status.ok_battery"}
 	case gpOK && gp != 0:
@@ -346,6 +346,27 @@ func Analyze(in Input) Report {
 		r.Condition = Condition{Level: LevelOK, Icon: "circle-check", Key: "status.ok_normal"}
 	}
 	return r
+}
+
+// chargingKey names the charging source only when the readings support it.
+// A BMS alone cannot tell solar from grid, so that case stays neutral.
+func chargingKey(values map[metric.ID]float64, gridPresent bool) string {
+	pv, ok := values[metric.PVPower]
+	if !ok {
+		return "status.ok_charging"
+	}
+	charge, ok := values[metric.BMSPower]
+	if !ok {
+		charge = values[metric.InvBattCharge] * values[metric.InvBattVoltage]
+	}
+	switch {
+	case pv > 1 && pv >= charge/2:
+		return "status.ok_charging_solar"
+	case gridPresent:
+		return "status.ok_charging_grid"
+	default:
+		return "status.ok_charging"
+	}
 }
 
 func valueAtLeast(values map[metric.ID]float64, id metric.ID, threshold float64) bool {

@@ -91,6 +91,36 @@ func TestSimulatorScenariosProduceDistinctStatusInBothLanguages(t *testing.T) {
 	}
 }
 
+func TestChargingStatusNamesOnlyAKnownSource(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name   string
+		values map[metric.ID]float64
+		key    string
+	}{
+		{"bms only", map[metric.ID]float64{metric.BMSPower: 124}, "status.ok_charging"},
+		{"solar", map[metric.ID]float64{metric.BMSPower: 124, metric.PVPower: 300, metric.GridPresent: 1}, "status.ok_charging_solar"},
+		{"grid at night", map[metric.ID]float64{metric.BMSPower: 124, metric.PVPower: 0, metric.GridPresent: 1}, "status.ok_charging_grid"},
+		{"mostly grid", map[metric.ID]float64{metric.BMSPower: 124, metric.PVPower: 5, metric.GridPresent: 1}, "status.ok_charging_grid"},
+		{"mostly grid by inverter current", map[metric.ID]float64{metric.InvBattCharge: 5, metric.InvBattVoltage: 27, metric.PVPower: 5, metric.GridPresent: 1}, "status.ok_charging_grid"},
+		{"no solar and grid unknown", map[metric.ID]float64{metric.BMSPower: 124, metric.PVPower: 0}, "status.ok_charging"},
+	}
+	bundle := i18n.MustDefault()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			report := status.Analyze(status.Input{Now: now, Values: tc.values, Devices: []status.Device{
+				{ID: "bms", Source: metric.BMS, State: driver.StateConnected, LastSuccess: now},
+			}})
+			if report.Condition.Key != tc.key {
+				t.Fatalf("key = %q, want %q", report.Condition.Key, tc.key)
+			}
+			if en, id := renderCondition(bundle, "en", report.Condition), renderCondition(bundle, "id", report.Condition); en == id {
+				t.Errorf("en and id rendered identically: %q", en)
+			}
+		})
+	}
+}
+
 func renderCondition(b *i18n.Bundle, lang string, c status.Condition) string {
 	args := make([]any, 0, len(c.Params)*2)
 	for k, v := range c.Params {
